@@ -1,11 +1,12 @@
 # 并集与交集的像和原像
 
+作业编号：1-4、1-5
 来源：2026-09-30 作业四、五 · 课堂练习 2.4、2.5（讲义练习 2.2.2、2.2.3，p.35）
 考点：第 1 题③ · 集合与映射
 
 ## 题目
 
-### 练习 2.4　并集与交集的像
+### 1-4　练习 2.4　并集与交集的像
 
 设 $f:X\to Y$，且对每个 $\alpha\in\Gamma$ 都有 $A_\alpha\subseteq X$。证明下列关系，并举例说明第二式中的包含关系可以是严格的。
 
@@ -18,7 +19,7 @@ f\left(\bigcap_{\alpha\in\Gamma}A_\alpha\right)
 \end{aligned}
 $$
 
-### 练习 2.5　并集与交集的原像
+### 1-5　练习 2.5　并集与交集的原像
 
 设 $f:X\to Y$，且对每个 $\alpha\in\Gamma$ 都有 $A_\alpha\subseteq Y$。证明
 
@@ -33,7 +34,7 @@ $$
 
 ## 解答
 
-### 练习 2.4
+### 1-4　练习 2.4
 
 **并集。** 任取 $y\in Y$。$y\in f(\bigcup_{\alpha\in\Gamma}A_\alpha)$，当且仅当存在一个属于这族集合的并集的 $x$ 满足 $f(x)=y$，也就是存在 $\alpha\in\Gamma$ 和 $x\in A_\alpha$ 使得 $f(x)=y$。这恰好是 $y\in\bigcup_{\alpha\in\Gamma}f(A_\alpha)$。
 
@@ -46,7 +47,7 @@ f(A_1\cap A_2)=\varnothing\subsetneq
 \{1\}=f(A_1)\cap f(A_2).
 $$
 
-### 练习 2.5
+### 1-5　练习 2.5
 
 任取 $x\in X$。由原像的定义，
 

@@ -35,6 +35,10 @@ const escape = markdown.utils.escapeHtml;
 const part = (exercise, key) => markdown.render(exercise.sections[key], exercise);
 const inline = (exercise, value) => markdown.renderInline(value, exercise);
 const titleOf = (exercise) => inline(exercise, exercise.title);
+const displayNumber = (exercise) => exercise.assignment ?? exercise.number;
+const foundationId = (exercise) => `exercise-${exercise.number}`;
+const numberedTitle = (exercise) =>
+  `<span class="assignment-code">${escape(displayNumber(exercise))}</span> ${titleOf(exercise)}`;
 
 async function readExercise(input, filename) {
   const source = (await readFile(join(input, filename), "utf8"))
@@ -79,13 +83,14 @@ async function readExercise(input, filename) {
     number,
     group,
     title: tokens[titleAt + 1].content,
+    assignment: readField("作业编号") || undefined,
     reference,
     topic: readField("考点"),
     sections,
   };
 }
 
-function page({ title, description, prefix, math = false, content }) {
+function page({ title, description, prefix, math = false, foundations = false, content }) {
   const home = `${prefix}index.html`;
   return `<!doctype html>
 <html lang="zh-CN">
@@ -107,6 +112,7 @@ function page({ title, description, prefix, math = false, content }) {
       <nav aria-label="全书导航">
         <a href="${home}#homework">作业重点</a>
         <a href="${home}#practice">考点补练</a>
+        <a href="${prefix}foundations.html"${foundations ? ' aria-current="page"' : ""}>数学依据</a>
       </nav>
     </div>
   </header>
@@ -130,7 +136,7 @@ function directory(group, exercises) {
     <ol class="catalog" start="${Number(entries[0].number)}">
       ${entries.map((exercise) => `<li>
         <a class="catalog-link" href="exercises/${exercise.number}.html">
-          <span class="number">${exercise.number}</span>
+          <span class="number">${escape(displayNumber(exercise))}</span>
           <span class="catalog-text">
             <strong>${titleOf(exercise)}</strong>
             ${exercise.topic ? `<small>${inline(exercise, exercise.topic)}</small>` : ""}
@@ -168,23 +174,34 @@ function indexPage(exercises) {
       </div>
     </section>
     <div class="directories">
-      ${groups.map((group) => directory(group, exercises)).join("\n")}
+      ${directory(groups[0], exercises)}
+      <div class="secondary-directories">
+        ${directory(groups[1], exercises)}
+        <section class="directory directory-practice foundation-directory" aria-labelledby="foundation-directory-title">
+          <div class="directory-heading">
+            <h2 id="foundation-directory-title">数学依据</h2>
+            <span>${exercises.length} 小节</span>
+          </div>
+          <a class="text-link" href="foundations.html">查阅数学依据 <span aria-hidden="true">→</span></a>
+        </section>
+      </div>
     </div>
   </main>`,
   });
 }
 
-function sidebar(exercises, current) {
+function sidebar(exercises, { current, foundations = false } = {}) {
+  const label = foundations ? "数学依据目录" : "习题目录";
   return `<aside class="exercise-sidebar">
     <details class="exercise-menu" open>
-      <summary>浏览习题目录</summary>
-      <nav aria-label="习题目录">
+      <summary>浏览${label}</summary>
+      <nav aria-label="${label}">
         ${groups.map((group) => `<div class="side-group">
           <p>${group.name}</p>
           <ol>
             ${exercises.filter((exercise) => exercise.group === group).map((exercise) => `<li>
-              <a href="${exercise.number}.html"${exercise === current ? ' aria-current="page"' : ""}>
-                <span class="number">${exercise.number}</span><span>${titleOf(exercise)}</span>
+              <a href="${foundations ? `#${foundationId(exercise)}` : `${exercise.number}.html`}"${exercise === current ? ' aria-current="page"' : ""}>
+                <span class="number">${escape(displayNumber(exercise))}</span><span>${titleOf(exercise)}</span>
               </a>
             </li>`).join("\n")}
           </ol>
@@ -206,27 +223,29 @@ function exercisePage(exercises, exercise, index) {
     pagerLink(exercises[index - 1], "← 上一题"),
     pagerLink(exercises[index + 1], "下一题 →"),
   ].filter(Boolean).join("\n        ");
+  const reference = [exercise.assignment, exercise.reference].filter(Boolean).join(" · ");
+  const pageTitle = [exercise.assignment, exercise.title].filter(Boolean).join(" ");
 
   return page({
-    title: `${exercise.title} · ${bookTitle}`,
+    title: `${pageTitle} · ${bookTitle}`,
     description: `${exercise.group.name}第 ${Number(exercise.number)} 题。含题目、解答和数学依据。`,
     prefix: "../",
     math: true,
     content: `<div class="frame reading-layout">
-    ${sidebar(exercises, exercise)}
+    ${sidebar(exercises, { current: exercise })}
     <main class="exercise" id="main">
       <nav class="breadcrumb" aria-label="当前位置">
         <a href="../index.html">目录</a>
         <span aria-hidden="true">/</span>
         <a href="../index.html#${exercise.group.id}">${exercise.group.name}</a>
         <span aria-hidden="true">/</span>
-        <span aria-current="page">第 ${Number(exercise.number)} 题</span>
+        <span aria-current="page">${exercise.assignment ? escape(exercise.assignment) : `第 ${Number(exercise.number)} 题`}</span>
       </nav>
       <article aria-labelledby="exercise-title">
         <header class="exercise-head">
-          <h1 id="exercise-title">${titleOf(exercise)}</h1>
+          <h1 id="exercise-title">${exercise.assignment ? numberedTitle(exercise) : titleOf(exercise)}</h1>
           <dl class="metadata">
-            <div><dt>来源</dt><dd>${inline(exercise, exercise.reference)}</dd></div>
+            <div><dt>来源</dt><dd>${inline(exercise, reference)}</dd></div>
             ${exercise.topic ? `<div><dt>考点</dt><dd>${inline(exercise, exercise.topic)}</dd></div>` : ""}
           </dl>
         </header>
@@ -238,14 +257,43 @@ function exercisePage(exercises, exercise, index) {
           <summary><span class="section-name">解答</span><span class="toggle-mark" aria-hidden="true"></span></summary>
           <div class="prose">${part(exercise, "解答")}</div>
         </details>
-        <details class="reading-section" id="foundations">
-          <summary><span class="section-name">数学依据</span><span class="toggle-mark" aria-hidden="true"></span></summary>
-          <div class="prose">${part(exercise, "数学依据")}</div>
-        </details>
+        <a class="reading-section foundation-link" id="foundations" href="../foundations.html#${foundationId(exercise)}">
+          <span class="section-name">查看本题的数学依据</span><span class="arrow" aria-hidden="true">→</span>
+        </a>
       </article>
       <nav class="pager" aria-label="相邻习题">
         ${pagerLinks}
       </nav>
+    </main>
+  </div>`,
+  });
+}
+
+function foundationsPage(exercises) {
+  const sections = exercises.map((exercise) => {
+    const id = foundationId(exercise);
+    return `<section class="foundation-section" id="${id}" aria-labelledby="${id}-title">
+        <div class="foundation-heading">
+          <h2 id="${id}-title">${numberedTitle(exercise)}</h2>
+          <a class="foundation-backlink" href="exercises/${exercise.number}.html">返回题目 <span aria-hidden="true">→</span></a>
+        </div>
+        <div class="prose">${part(exercise, "数学依据")}</div>
+      </section>`;
+  }).join("\n      ");
+
+  return page({
+    title: `数学依据 · ${bookTitle}`,
+    description: "按题查阅 12 道重点作业题和 4 项补练使用的定义、定理和公理。",
+    prefix: "./",
+    math: true,
+    foundations: true,
+    content: `<div class="frame reading-layout">
+    ${sidebar(exercises, { foundations: true })}
+    <main class="exercise" id="main">
+      <header class="exercise-head">
+        <h1>数学依据</h1>
+      </header>
+      ${sections}
     </main>
   </div>`,
   });
@@ -277,6 +325,7 @@ export async function buildBook(input, output) {
 
   const exercises = await Promise.all(files.map((file) => readExercise(input, file)));
   const index = indexPage(exercises);
+  const foundations = foundationsPage(exercises);
   const pages = exercises.map((exercise, index) => exercisePage(exercises, exercise, index));
   const exerciseDir = join(output, "exercises");
   await mkdir(exerciseDir, { recursive: true });
@@ -284,9 +333,10 @@ export async function buildBook(input, output) {
     copyAssets(output),
     writeFile(join(output, ".nojekyll"), ""),
     writeFile(join(output, "index.html"), index),
+    writeFile(join(output, "foundations.html"), foundations),
     ...pages.map((html, index) => writeFile(join(exerciseDir, `${exercises[index].number}.html`), html)),
   ]);
-  console.log(`已生成目录和 ${exercises.length} 道习题。`);
+  console.log(`已生成目录、${exercises.length} 道习题和数学依据。`);
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {

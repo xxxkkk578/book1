@@ -38,7 +38,7 @@ if ("ResizeObserver" in window) {
   }
 }
 
-const readingSections = [...document.querySelectorAll(".reading-section")];
+const readingSections = [...document.querySelectorAll("details.reading-section")];
 let closedForPrint = [];
 
 window.addEventListener("beforeprint", () => {

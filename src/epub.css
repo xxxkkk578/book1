@@ -1,0 +1,61 @@
+body {
+  margin: 5%;
+  line-height: 1.65;
+}
+
+h1, h2, h3, h4 {
+  line-height: 1.35;
+  break-after: avoid;
+  page-break-after: avoid;
+}
+
+h1 { font-size: 1.65em; }
+h2 { margin-top: 1.35em; font-size: 1.25em; }
+h3 { margin-top: 1.2em; font-size: 1.07em; }
+
+p { margin: .6em 0; }
+ol, ul { padding-inline-start: 1.5em; }
+li { margin-block: .2em; }
+
+.title-page {
+  margin-top: 15%;
+  text-align: center;
+}
+
+.title-page h1 { margin: .3em 0; font-size: 2.15em; }
+.title-page ul { padding: 0; list-style: none; }
+.subtitle { letter-spacing: .12em; }
+
+.metadata { font-size: .9em; }
+.metadata strong { margin-right: .45em; }
+.related { margin-block: .8em 1.2em; }
+
+table {
+  width: 100%;
+  margin-block: .7em;
+  border-collapse: collapse;
+  font-size: .86em;
+}
+
+th, td {
+  padding: .2em;
+  border: 1px solid #999;
+  text-align: left;
+}
+
+.math-inline {
+  max-width: 100%;
+  background: #fff;
+}
+
+.math-display {
+  margin: .8em 0;
+  padding-block: .15em;
+  text-align: center;
+}
+
+.math-display img {
+  max-width: 100%;
+  height: auto;
+  background: #fff;
+}

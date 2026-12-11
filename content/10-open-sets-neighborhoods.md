@@ -10,7 +10,7 @@
 
 $$
 U\in\tau\quad\Longleftrightarrow\quad
-\text{对每个 }x\in U,\ U\in\mathcal N(x).
+\bigl(\forall\, x\in U,\ U\in\mathcal N(x)\bigr).
 $$
 
 ## 解答

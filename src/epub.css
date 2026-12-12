@@ -30,7 +30,10 @@ li { margin-block: .2em; }
 .review-list li { break-inside: avoid; }
 .review-list dt { font-weight: bold; }
 .review-list dd { margin: .2em 0 .65em; }
-.review-list a { display: inline-block; margin-right: .6em; }
+.review-list a, .uses a { display: inline-block; margin-right: .6em; }
+.summary-link { font-weight: bold; }
+.concept blockquote, .uses { font-size: .9em; margin: .5em 0; }
+.concept blockquote { padding-left: .75em; border-left: .15em solid #aaa; }
 
 .metadata { font-size: .9em; }
 .metadata strong { margin-right: .45em; }

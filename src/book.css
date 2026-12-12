@@ -290,6 +290,7 @@ h1, h2, h3, h4 {
 .review-list a { text-decoration-color: #c9a59a; }
 .review-list a span { font: 1em var(--numerals); }
 .review-list a:hover { text-decoration-color: currentColor; }
+.review-list .summary-link { font-weight: 700; }
 
 .directory-heading {
   display: flex;
@@ -443,6 +444,20 @@ h1, h2, h3, h4 {
 
 .side-group a[aria-current] { box-shadow: inset 2px 0 var(--accent); }
 .side-group .number { font-size: .85rem; }
+.past-badge {
+  display: block;
+  width: fit-content;
+  margin-top: .22rem;
+  padding: .06rem .42rem;
+  border: 1px solid #ddc4b1;
+  border-radius: .22rem;
+  background: #f7e9dc;
+  color: var(--accent-dark);
+  font: 650 .72rem/1.5 var(--sans);
+}
+
+.summary-entry a { color: var(--accent); font-weight: 650; }
+.summary-entry .number { font-weight: 700; }
 .exercise { min-width: 0; }
 
 .breadcrumb {
@@ -574,6 +589,57 @@ summary::-webkit-details-marker { display: none; }
   flex-shrink: 0;
   font-size: .88rem;
 }
+
+.exercise-theory .section-name { font-size: 1.17rem; }
+.exercise-theory .section-name a { text-decoration: none; }
+.exercise-theory .section-code { font-size: .85em; }
+.exercise-theory .section-name a:hover { text-decoration: underline; }
+.exercise-theory .foundation-heading { padding-block: .36rem; }
+.concept-links, .uses {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: .2rem 1.15rem;
+  font-size: .88rem;
+  line-height: 1.95;
+}
+
+.concept-links { padding: .95rem clamp(1.1rem, 4vw, 2rem) 1.1rem; }
+.concept-links a, .uses a, .topic-nav a { text-decoration-color: #c9a59a; }
+.concept-links a:hover, .uses a:hover, .topic-nav a:hover { text-decoration-color: currentColor; }
+
+.topic-nav ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .3rem 2rem;
+  margin: 0;
+  padding: .85rem 1.15rem;
+  background: var(--soft);
+  border-left: 3px solid var(--accent);
+  list-style-position: inside;
+  font-size: .93rem;
+  line-height: 1.9;
+}
+
+.topic-nav li::marker { color: var(--accent); font-family: var(--numerals); }
+.topic { margin-top: 2.1rem; scroll-margin-top: 1rem; }
+.topic h2 { margin: 0 0 .8rem; font-size: clamp(1.32rem, 3vw, 1.65rem); }
+.topic h2 span { color: var(--accent); font-family: var(--numerals); margin-right: .28em; }
+.concept {
+  padding: 1.3rem clamp(1.1rem, 4vw, 2rem) 1.1rem;
+  background: var(--card);
+  border: 1px solid var(--line);
+  scroll-margin-top: 1rem;
+}
+.concept:first-of-type { border-radius: .5rem .5rem 0 0; }
+.concept:last-of-type { border-radius: 0 0 .5rem .5rem; }
+.concept + .concept { margin-top: -1px; }
+.concept:target { box-shadow: inset 3px 0 var(--accent); }
+.concept h3 { margin: 0 0 .75rem; font-size: 1.17rem; color: var(--accent-dark); }
+.concept .prose blockquote { color: var(--quiet); font-size: .83rem; }
+.concept blockquote p { margin-bottom: 0; }
+.uses { margin: .75rem 0 0; color: var(--quiet); font-size: .82rem; }
+.uses a { white-space: nowrap; }
 
 .toggle-mark {
   position: relative;
@@ -720,6 +786,8 @@ summary::-webkit-details-marker { display: none; }
   .reading-section > .prose,
   .reading-section > summary,
   .foundation-link,
+  .concept,
+  .concept-links,
   .foundation-heading,
   .foundation-section > .prose { padding-inline: .92rem; }
 }
@@ -739,7 +807,8 @@ summary::-webkit-details-marker { display: none; }
   .masthead, .footer, .exercise-sidebar, .pager, .hero-actions, .hero-plate, .breadcrumb { display: none; }
   .reading-layout, .hero { display: block; padding-block: 0; }
   .reading-section > summary { border: 0; padding-bottom: 0; }
-  .question, .reading-section, .directory-past { background: white; box-shadow: none; }
+  .question, .reading-section, .directory-past, .foundation-section, .concept { background: white; box-shadow: none; }
+  .concept { break-inside: avoid; }
   .review-list li { break-inside: avoid; }
   .math-scroll { overflow: visible; }
 }

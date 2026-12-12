@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { tex } from "@mdit/plugin-tex";
 import katex from "katex";
 import MarkdownIt from "markdown-it";
-import { bookTitle, displayNumber, groups, pastPaper, readExercises, renderReview } from "./book-content.mjs";
+import { bookTitle, displayNumber, groups, pastPaper, readBook, renderReview, renderSummary } from "./book-content.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const repository = "https://github.com/xxxkkk578/book1";
@@ -93,7 +93,7 @@ function paperIndex(exercises) {
   </section>`;
 }
 
-function indexPage(exercises) {
+function indexPage({ exercises, summaries }) {
   return page({
     title: `${bookTitle} · 习题复习册`,
     description: "按六道考题复习近代数学基础，查阅往年原题、重点作业、考点补练和对应的数学依据。",
@@ -104,7 +104,7 @@ function indexPage(exercises) {
       <div class="hero-copy">
         <p class="eyebrow">习题复习册</p>
         <h1 id="book-title">${bookTitle}</h1>
-        <p>全书按本次考试的六道题编排。每节都可以先独立作答，再展开解答、查阅数学依据。</p>
+        <p>全书按本次考试的六道题编排。先独立作答，再展开解答。每章最后一节汇总本章用到的定义、公理和定理。</p>
         <div class="hero-actions">
           <a class="button" href="#review">按题号复习 <span aria-hidden="true">↓</span></a>
           <a class="text-link" href="exercises/${exercises[0].number}.html">从第一节开始 <span aria-hidden="true">→</span></a>
@@ -123,15 +123,26 @@ function indexPage(exercises) {
         <h2 id="review-title"><span id="practice">按题号复习</span></h2>
         <a class="text-link" href="#past">往年原题 <span aria-hidden="true">↓</span></a>
       </div>
-      ${renderReview(escape, (unit) => `exercises/${unit}.html`, (key) => `foundations.html#theory-${key}`)}
+      ${renderReview(summaries, escape, (unit) => `exercises/${unit}.html`)}
     </section>
     ${paperIndex(exercises)}
   </main>`,
   });
 }
 
-function sidebar(exercises, { current, foundations = false } = {}) {
+function sidebar(entries, { current, foundations = false } = {}) {
   const label = foundations ? "数学依据目录" : "习题目录";
+  const link = (entry) => {
+    const href = !foundations ? `${entry.number}.html` : entry.topics
+      ? `exercises/${entry.number}.html` : `#${foundationId(entry)}`;
+    const badge = entry.paperNumber
+      ? `<small class="past-badge">往年原题 · 第 ${escape(entry.paperNumber)} 题</small>` : "";
+    return `<li${entry.topics ? ' class="summary-entry"' : ""}>
+              <a href="${href}"${entry === current ? ' aria-current="page"' : ""}>
+                <span class="number">${escape(displayNumber(entry))}</span><span>${titleOf(entry)}${badge}</span>
+              </a>
+            </li>`;
+  };
   return `<aside class="exercise-sidebar">
     <details class="exercise-menu" open>
       <summary>浏览${label}</summary>
@@ -139,11 +150,7 @@ function sidebar(exercises, { current, foundations = false } = {}) {
         ${groups.map((group) => `<div class="side-group">
           <p>${escape(group.name)}</p>
           <ol>
-            ${exercises.filter((exercise) => exercise.group === group).map((exercise) => `<li>
-              <a href="${foundations ? `#${foundationId(exercise)}` : `${exercise.number}.html`}"${exercise === current ? ' aria-current="page"' : ""}>
-                <span class="number">${escape(displayNumber(exercise))}</span><span>${titleOf(exercise)}</span>
-              </a>
-            </li>`).join("\n")}
+            ${entries.filter((entry) => entry.group === group).map(link).join("\n")}
           </ol>
         </div>`).join("\n")}
       </nav>
@@ -158,31 +165,13 @@ function pagerLink(exercise, direction) {
   </a>` : "";
 }
 
-function exercisePage(exercises, exercise, index) {
-  const pagerLinks = [
-    pagerLink(exercises[index - 1], "← 上一节"),
-    pagerLink(exercises[index + 1], "下一节 →"),
-  ].filter(Boolean).join("\n        ");
+function exerciseBody(exercise, summary) {
   const reference = exercise.assignment
     ? `作业 ${exercise.assignment} · ${exercise.reference}`
     : exercise.reference;
-  const pageTitle = `${displayNumber(exercise)} ${exercise.title}`;
-
-  return page({
-    title: `${pageTitle} · ${bookTitle}`,
-    description: `${exercise.group.name} · ${pageTitle}。含题目、解答和数学依据。`,
-    prefix: "../",
-    math: true,
-    content: `<div class="frame reading-layout">
-    ${sidebar(exercises, { current: exercise })}
-    <main class="exercise" id="main">
-      <nav class="breadcrumb" aria-label="当前位置">
-        <a href="../index.html">目录</a>
-        <span aria-hidden="true">/</span>
-        <a href="../index.html#${exercise.group.id}">${escape(exercise.group.name)}</a>
-      </nav>
-      <article aria-labelledby="exercise-title">
-        <header class="exercise-head">
+  const detailed = `../foundations.html#${foundationId(exercise)}`;
+  const concepts = summary?.topics.flatMap(({ items }) => items.filter((item) => item.exercises.includes(exercise)));
+  return `<header class="exercise-head">
           <h1 id="exercise-title">${numberedTitle(exercise)}</h1>
           <dl class="metadata">
             <div><dt>来源</dt><dd>${inline(exercise, reference)}</dd></div>
@@ -197,11 +186,45 @@ function exercisePage(exercises, exercise, index) {
           <summary><span class="section-name">解答</span><span class="toggle-mark" aria-hidden="true"></span></summary>
           <div class="prose">${part(exercise, "解答")}</div>
         </details>
-        <a class="reading-section foundation-link" id="foundations" href="../foundations.html#${foundationId(exercise)}">
+        ${summary ? `<section class="reading-section exercise-theory" id="foundations">
+          <div class="foundation-heading">
+            <h2 class="section-name"><a href="${summary.number}.html"><span class="section-code">${summary.code}</span> ${summary.title} →</a></h2>
+            <a class="foundation-backlink" href="${detailed}">查看本题依据原文</a>
+          </div>
+          <div class="concept-links">${concepts.map(({ id, title }) =>
+            `<a href="${summary.number}.html#${id}">${escape(title)}</a>`).join(" ")}</div>
+        </section>` : `<a class="reading-section foundation-link" id="foundations" href="${detailed}">
           <span class="section-name">查看本题的数学依据</span><span class="arrow" aria-hidden="true">→</span>
-        </a>
+        </a>`}`;
+}
+
+function readingPage({ entries, summaries }, entry, index) {
+  const pagerLinks = [
+    pagerLink(entries[index - 1], "← 上一节"),
+    pagerLink(entries[index + 1], "下一节 →"),
+  ].filter(Boolean).join("\n        ");
+  const pageTitle = `${displayNumber(entry)} ${entry.title}`;
+  const body = entry.topics
+    ? `<header class="exercise-head"><h1 id="exercise-title">${numberedTitle(entry)}</h1></header>
+        ${renderSummary(entry, escape, (unit) => `${unit}.html`)}`
+    : exerciseBody(entry, summaries.find((summary) => summary.group === entry.group));
+  return page({
+    title: `${pageTitle} · ${bookTitle}`,
+    description: `${entry.group.name} · ${pageTitle}。${entry.topics ? "定义、公理、定理及对应练习。" : "含题目、解答和数学依据。"}`,
+    prefix: "../",
+    math: true,
+    content: `<div class="frame reading-layout">
+    ${sidebar(entries, { current: entry })}
+    <main class="exercise" id="main">
+      <nav class="breadcrumb" aria-label="当前位置">
+        <a href="../index.html">目录</a>
+        <span aria-hidden="true">/</span>
+        <a href="../index.html#${entry.group.id}">${escape(entry.group.name)}</a>
+      </nav>
+      <article aria-labelledby="exercise-title">
+        ${body}
       </article>
-      <nav class="pager" aria-label="相邻习题">
+      <nav class="pager" aria-label="相邻小节">
         ${pagerLinks}
       </nav>
     </main>
@@ -209,7 +232,7 @@ function exercisePage(exercises, exercise, index) {
   });
 }
 
-function foundationsPage(exercises) {
+function foundationsPage({ exercises, entries, summaries }) {
   const sections = exercises.map((exercise, index) => {
     const id = foundationId(exercise);
     const heading = exercises[index - 1]?.group === exercise.group ? "" :
@@ -230,11 +253,18 @@ function foundationsPage(exercises) {
     math: true,
     foundations: true,
     content: `<div class="frame reading-layout">
-    ${sidebar(exercises, { foundations: true })}
+    ${sidebar(entries, { foundations: true })}
     <main class="exercise" id="main">
       <header class="exercise-head">
         <h1>数学依据</h1>
-        <a class="text-link" href="index.html#review">按本次考试题号查找定义、定理和公理 →</a>
+        <p>按章查阅定义、公理和定理，或在下方按练习查阅原文。</p>
+        <ol class="catalog chapter-links">
+          ${summaries.map(({ number, code, group }) => `<li>
+            <a class="catalog-link" href="exercises/${number}.html">
+              <span class="number">${code}</span><span>${escape(group.title)}</span><span aria-hidden="true">→</span>
+            </a>
+          </li>`).join("\n")}
+        </ol>
       </header>
       ${sections}
     </main>
@@ -258,10 +288,10 @@ async function copyAssets(output) {
 }
 
 export async function buildBook(input, output) {
-  const exercises = await readExercises(input, markdown);
-  const index = indexPage(exercises);
-  const foundations = foundationsPage(exercises);
-  const pages = exercises.map((exercise, index) => exercisePage(exercises, exercise, index));
+  const book = await readBook(input, markdown);
+  const index = indexPage(book);
+  const foundations = foundationsPage(book);
+  const pages = book.entries.map((entry, index) => readingPage(book, entry, index));
   const exerciseDir = join(output, "exercises");
   await mkdir(exerciseDir, { recursive: true });
   await Promise.all([
@@ -269,9 +299,9 @@ export async function buildBook(input, output) {
     writeFile(join(output, ".nojekyll"), ""),
     writeFile(join(output, "index.html"), index),
     writeFile(join(output, "foundations.html"), foundations),
-    ...pages.map((html, index) => writeFile(join(exerciseDir, `${exercises[index].number}.html`), html)),
+    ...pages.map((html, index) => writeFile(join(exerciseDir, `${book.entries[index].number}.html`), html)),
   ]);
-  console.log(`已生成目录、${exercises.length} 个习题单元和数学依据。`);
+  console.log(`已生成目录、${book.exercises.length} 个习题单元、${book.summaries.length} 个章末小节和数学依据索引。`);
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {

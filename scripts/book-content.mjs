@@ -32,24 +32,29 @@ export function pastPaper(exercises) {
     .sort((a, b) => Number(a.paperNumber) - Number(b.paperNumber));
 }
 
-export function renderReview(escape, exerciseHref, theoryHref) {
+export function renderReview(summaries, escape, exerciseHref) {
   const links = (items, href) => Object.entries(items).map(([label, key]) =>
     `<a href="${escape(href(key))}">${escape(label)}</a>`,
   ).join(" ");
 
   return `<p class="review-intro">本次闭卷共 6 题，第 2–6 题以证明为主，也有计算。下列练习按课堂记录选配，原卷题号和分值沿用 2025—2026 学年第 1 学期试卷。</p>
   <ol class="review-list">
-    ${chapters.map((item, index) => `<li id="${item.id}">
+    ${summaries.map((summary, index) => {
+      const item = summary.group;
+      const href = exerciseHref(summary.number);
+      return `<li id="${item.id}">
       <h3><span>第 ${index + 1} 题</span> ${escape(item.title)}</h3>
       <p>${escape(item.scope)}</p>
       <dl>
         <dt>练习</dt><dd>${item.units.map(({ number, label, code }) =>
           `<a href="${escape(exerciseHref(number))}"><span>${code}</span> ${escape(label)}</a>`,
-        ).join(" ")}</dd>
-        <dt>依据</dt><dd>${links(item.theory, theoryHref)}</dd>${Object.keys(item.related).length
+        ).join(" ")}</dd>${Object.keys(item.related).length
           ? `\n        <dt>关联</dt><dd>${links(item.related, exerciseHref)}</dd>` : ""}
+        <dt>章末</dt><dd><a class="summary-link" href="${href}"><span>${summary.code}</span> ${summary.title}</a>
+          ${links(item.theory, (key) => `${href}#${summary.byKey.get(key).id}`)}</dd>
       </dl>
-    </li>`).join("\n")}
+    </li>`;
+    }).join("\n")}
   </ol>`;
 }
 
@@ -104,7 +109,7 @@ async function readExercise(input, filename, markdown) {
   };
 }
 
-export async function readExercises(input, markdown) {
+async function readExercises(input, markdown) {
   const files = (await readdir(input)).filter((file) => /^\d{2}-.+\.md$/u.test(file)).sort();
   if (files.some((file, index) => Number(file.slice(0, 2)) !== index + 1)) {
     throw new Error("content/ 中的单元须从 01 开始连续编号，且每个编号只能出现一次。");
@@ -121,10 +126,11 @@ export async function readExercises(input, markdown) {
   const subsections = new Set();
   for (const exercise of exercises) {
     const tokens = markdown.parse(exercise.sections["数学依据"], exercise);
-    let count = 0;
+    exercise.keys = [];
     for (const token of tokens) {
       if (token.type !== "heading_open" || token.tag !== "h3") continue;
-      const key = `${exercise.number}-${++count}`;
+      const key = `${exercise.number}-${exercise.keys.length + 1}`;
+      exercise.keys.push(key);
       subsections.add(key);
       token.attrSet("id", `theory-${key}`);
     }
@@ -147,4 +153,82 @@ export async function readExercises(input, markdown) {
   }));
   if (units.size) throw new Error(`未分配章节的单元：${[...units.keys()].join("、")}。`);
   return ordered;
+}
+
+// The source keys on each heading map the consolidated text back to individual
+// exercise notes. A definition can serve multiple exercises, and vice versa.
+async function readSummary(input, markdown, exercises, group, index) {
+  const filename = `foundations/${index + 1}.md`;
+  const source = (await readFile(join(input, filename), "utf8")).trim().replace(/\r\n/g, "\n");
+  const lines = source.split("\n");
+  const headings = markdown.parse(source, {}).filter((token) => token.type === "heading_open");
+  const byKey = new Map();
+  const topics = [];
+  if (headings[0]?.map[0] !== 0) throw new Error(`${filename} 应以主题标题开始。`);
+  for (const [i, heading] of headings.entries()) {
+    const [start, end] = heading.map;
+    const title = lines[start].replace(/^#+\s+/, "");
+    const body = lines.slice(end, headings[i + 1]?.map[0]).join("\n").trim();
+    if (heading.tag === "h2" && !body) {
+      topics.push({ title, id: `topic-${topics.length + 1}`, items: [] });
+      continue;
+    }
+    const topic = topics.at(-1);
+    const match = title.match(/^(.+?)\s+\[(\d{2}-\d+(?:,\s*\d{2}-\d+)*)\]$/);
+    if (!topic || heading.tag !== "h3" || !match || !body) {
+      throw new Error(`${filename} 第 ${start + 1} 行应为主题或带有依据编号的知识点，且知识点下须有正文。`);
+    }
+    const keys = match[2].split(/,\s*/);
+    const item = {
+      title: match[1],
+      id: `concept-${topics.length}-${topic.items.length + 1}`,
+      html: markdown.render(body, { filename }),
+      exercises: exercises.filter((exercise) => exercise.keys.some((key) => keys.includes(key))),
+    };
+    for (const key of keys) {
+      if (!item.exercises.some((exercise) => exercise.keys.includes(key))) {
+        throw new Error(`${filename} 引用了不存在的依据 ${key}。`);
+      }
+      if (!byKey.has(key)) byKey.set(key, item);
+    }
+    topic.items.push(item);
+  }
+  if (topics.some(({ items }) => !items.length)) throw new Error(`${filename} 有空主题。`);
+  const required = exercises.filter((e) => e.group === group).flatMap((e) => e.keys);
+  const missing = [...new Set([...required, ...Object.values(group.theory)])].filter((key) => !byKey.has(key));
+  if (missing.length) throw new Error(`${filename} 缺少数学依据 ${missing.join("、")}。`);
+  return {
+    group, filename, topics, byKey, title: "本章数学依据",
+    code: `${index + 1}.${group.units.length + 1}`,
+    number: `foundations-${index + 1}`,
+  };
+}
+
+export async function readBook(input, markdown) {
+  const exercises = await readExercises(input, markdown);
+  const summaries = await Promise.all(chapters.map((group, index) =>
+    readSummary(input, markdown, exercises, group, index),
+  ));
+  const entries = groups.flatMap((group, i) => {
+    const units = exercises.filter((exercise) => exercise.group === group);
+    return summaries[i] ? [...units, summaries[i]] : units;
+  });
+  return { exercises, summaries, entries };
+}
+
+export function renderSummary(summary, escape, href) {
+  return `<nav class="topic-nav" aria-label="本节主题">
+    <ol>${summary.topics.map(({ id, title }) =>
+      `<li><a href="#${id}">${escape(title)}</a></li>`).join("\n")}</ol>
+  </nav>
+  ${summary.topics.map((topic, index) => `<section class="topic" id="${topic.id}">
+    <h2><span>${index + 1}</span> ${escape(topic.title)}</h2>
+    ${topic.items.map((item) => `<section class="concept" id="${item.id}">
+      <h3>${escape(item.title)}</h3>
+      <div class="prose">${item.html}</div>
+      <p class="uses">对应练习 ${item.exercises.map((exercise) =>
+        `<a href="${href(exercise.number)}" title="${escape(exercise.title)}">${exercise.code}${exercise.paperNumber ? ` · 原卷 ${exercise.paperNumber}` : ""}</a>`,
+      ).join(" ")}</p>
+    </section>`).join("\n")}
+  </section>`).join("\n")}`;
 }

@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { tex } from "@mdit/plugin-tex";
 import katex from "katex";
 import MarkdownIt from "markdown-it";
-import { bookTitle, displayNumber, groups, readExercises, renderReview } from "./book-content.mjs";
+import { bookTitle, displayNumber, groups, pastPaper, readExercises, renderReview } from "./book-content.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const repository = "https://github.com/xxxkkk578/book1";
@@ -32,7 +32,7 @@ const inline = (exercise, value) => markdown.renderInline(value, exercise);
 const titleOf = (exercise) => inline(exercise, exercise.title);
 const foundationId = (exercise) => `exercise-${exercise.number}`;
 const numberedTitle = (exercise) =>
-  `<span class="assignment-code">${exercise.paperNumber ? "原卷 " : ""}${escape(displayNumber(exercise))}</span> ${titleOf(exercise)}`;
+  `<span class="section-code">${displayNumber(exercise)}</span> ${titleOf(exercise)}`;
 
 function page({ title, description, prefix, math = false, foundations = false, content }) {
   const home = `${prefix}index.html`;
@@ -55,7 +55,7 @@ function page({ title, description, prefix, math = false, foundations = false, c
       <a class="brand" href="${home}">${bookTitle}</a>
       <nav aria-label="全书导航">
         <a href="${home}#review">按题号复习</a>
-        ${groups.map((group) => `<a href="${home}#${group.id}">${group.name}</a>`).join("\n        ")}
+        <a href="${home}#past">往年原题</a>
         <a href="${prefix}foundations.html"${foundations ? ' aria-current="page"' : ""}>数学依据</a>
       </nav>
     </div>
@@ -70,23 +70,21 @@ function page({ title, description, prefix, math = false, foundations = false, c
 `;
 }
 
-function directory(group, exercises) {
-  const entries = exercises.filter((exercise) => exercise.group === group);
-  const pastLink = group.id === "homework"
-    ? '<a class="past-link" href="#past">往年原题 <span aria-hidden="true">↓</span></a>'
-    : "";
-  return `<section class="directory directory-${group.id}" id="${group.id}" aria-labelledby="${group.id}-title">
+function paperIndex(exercises) {
+  const entries = pastPaper(exercises);
+  return `<section class="directory directory-past" id="past" aria-labelledby="past-title">
     <div class="directory-heading">
-      <h2 id="${group.id}-title">${group.name}</h2>
-      <span>${entries.length} ${group.id === "past" ? "道题" : "个单元"}${pastLink}</span>
-    </div>${group.id === "past" ? '\n    <p class="paper-note">2025—2026 学年第 1 学期 · 共 100 分</p>' : ""}
-    <ol class="catalog" start="${Number(entries[0].paperNumber ?? entries[0].number)}">
-      ${entries.map((exercise) => `<li>
+      <h2 id="past-title">往年原题</h2>
+      <span>${entries.length} 道题 · 共 100 分</span>
+    </div>
+    <p class="paper-note">2025—2026 学年第 1 学期 · 按原卷题号查阅</p>
+    <ol class="catalog">
+      ${entries.map((exercise) => `<li${exercise.group.id === "appendix" ? ' id="appendix"' : ""}>
         <a class="catalog-link" href="exercises/${exercise.number}.html">
-          <span class="number">${escape(displayNumber(exercise))}</span>
+          <span class="number">${escape(exercise.paperNumber)}</span>
           <span class="catalog-text">
             <strong>${titleOf(exercise)}</strong>
-            ${exercise.topic ? `<small>${exercise.paperNumber ? "本次考点 · " : ""}${inline(exercise, exercise.topic)}</small>` : ""}
+            <small>${inline(exercise, exercise.topic)}</small>
           </span>
           <span class="arrow" aria-hidden="true">↗</span>
         </a>
@@ -106,10 +104,10 @@ function indexPage(exercises) {
       <div class="hero-copy">
         <p class="eyebrow">习题复习册</p>
         <h1 id="book-title">${bookTitle}</h1>
-        <p>按本次六道题查找练习和数学依据，也可以按原卷顺序独立作答，再展开解答核对。</p>
+        <p>全书按本次考试的六道题编排。每节都可以先独立作答，再展开解答、查阅数学依据。</p>
         <div class="hero-actions">
           <a class="button" href="#review">按题号复习 <span aria-hidden="true">↓</span></a>
-          <a class="text-link" href="#past">做往年原题 <span aria-hidden="true">↓</span></a>
+          <a class="text-link" href="exercises/${exercises[0].number}.html">从第一节开始 <span aria-hidden="true">→</span></a>
         </div>
       </div>
       <div class="hero-plate" aria-hidden="true">
@@ -121,26 +119,13 @@ function indexPage(exercises) {
       </div>
     </section>
     <section class="review directory" id="review" aria-labelledby="review-title">
-      <div class="directory-heading">
-        <h2 id="review-title">按题号复习</h2>
-        <a class="text-link" href="foundations.html">全部数学依据 <span aria-hidden="true">→</span></a>
+      <div class="directory-heading" id="homework">
+        <h2 id="review-title"><span id="practice">按题号复习</span></h2>
+        <a class="text-link" href="#past">往年原题 <span aria-hidden="true">↓</span></a>
       </div>
       ${renderReview(escape, (unit) => `exercises/${unit}.html`, (key) => `foundations.html#theory-${key}`)}
     </section>
-    <div class="directories">
-      ${directory(groups[0], exercises)}
-      <div class="secondary-directories">
-        ${directory(groups[2], exercises)}
-        ${directory(groups[1], exercises)}
-        <section class="directory directory-practice foundation-directory" aria-labelledby="foundation-directory-title">
-          <div class="directory-heading">
-            <h2 id="foundation-directory-title">数学依据</h2>
-            <span>${exercises.length} 小节</span>
-          </div>
-          <a class="text-link" href="foundations.html">查阅数学依据 <span aria-hidden="true">→</span></a>
-        </section>
-      </div>
-    </div>
+    ${paperIndex(exercises)}
   </main>`,
   });
 }
@@ -152,7 +137,7 @@ function sidebar(exercises, { current, foundations = false } = {}) {
       <summary>浏览${label}</summary>
       <nav aria-label="${label}">
         ${groups.map((group) => `<div class="side-group">
-          <p>${group.name}</p>
+          <p>${escape(group.name)}</p>
           <ol>
             ${exercises.filter((exercise) => exercise.group === group).map((exercise) => `<li>
               <a href="${foundations ? `#${foundationId(exercise)}` : `${exercise.number}.html`}"${exercise === current ? ' aria-current="page"' : ""}>
@@ -168,19 +153,20 @@ function sidebar(exercises, { current, foundations = false } = {}) {
 
 function pagerLink(exercise, direction) {
   return exercise ? `<a class="pager-link" href="${exercise.number}.html">
-    <span class="pager-label">${direction}</span>
+    <span class="pager-label">${direction} · ${displayNumber(exercise)}</span>
     <span>${titleOf(exercise)}</span>
   </a>` : "";
 }
 
 function exercisePage(exercises, exercise, index) {
   const pagerLinks = [
-    pagerLink(exercises[index - 1], "← 上一题"),
-    pagerLink(exercises[index + 1], "下一题 →"),
+    pagerLink(exercises[index - 1], "← 上一节"),
+    pagerLink(exercises[index + 1], "下一节 →"),
   ].filter(Boolean).join("\n        ");
-  const reference = [exercise.assignment, exercise.reference].filter(Boolean).join(" · ");
-  const code = exercise.paperNumber ? `原卷第 ${exercise.paperNumber} 题` : exercise.assignment;
-  const pageTitle = [code, exercise.title].filter(Boolean).join(" ");
+  const reference = exercise.assignment
+    ? `作业 ${exercise.assignment} · ${exercise.reference}`
+    : exercise.reference;
+  const pageTitle = `${displayNumber(exercise)} ${exercise.title}`;
 
   return page({
     title: `${pageTitle} · ${bookTitle}`,
@@ -193,13 +179,11 @@ function exercisePage(exercises, exercise, index) {
       <nav class="breadcrumb" aria-label="当前位置">
         <a href="../index.html">目录</a>
         <span aria-hidden="true">/</span>
-        <a href="../index.html#${exercise.group.id}">${exercise.group.name}</a>
-        <span aria-hidden="true">/</span>
-        <span aria-current="page">${escape(code ?? `单元 ${exercise.number}`)}</span>
+        <a href="../index.html#${exercise.group.id}">${escape(exercise.group.name)}</a>
       </nav>
       <article aria-labelledby="exercise-title">
         <header class="exercise-head">
-          <h1 id="exercise-title">${exercise.assignment ? numberedTitle(exercise) : titleOf(exercise)}</h1>
+          <h1 id="exercise-title">${numberedTitle(exercise)}</h1>
           <dl class="metadata">
             <div><dt>来源</dt><dd>${inline(exercise, reference)}</dd></div>
             ${exercise.topic ? `<div><dt>${exercise.paperNumber ? "本次对应" : "考点"}</dt><dd>${inline(exercise, exercise.topic)}</dd></div>` : ""}
@@ -226,9 +210,11 @@ function exercisePage(exercises, exercise, index) {
 }
 
 function foundationsPage(exercises) {
-  const sections = exercises.map((exercise) => {
+  const sections = exercises.map((exercise, index) => {
     const id = foundationId(exercise);
-    return `<section class="foundation-section" id="${id}" aria-labelledby="${id}-title">
+    const heading = exercises[index - 1]?.group === exercise.group ? "" :
+      `<p class="chapter-title" id="${exercise.group.id}">${escape(exercise.group.name)}</p>`;
+    return `${heading}<section class="foundation-section" id="${id}" aria-labelledby="${id}-title">
         <div class="foundation-heading">
           <h2 id="${id}-title">${numberedTitle(exercise)}</h2>
           <a class="foundation-backlink" href="exercises/${exercise.number}.html">返回题目 <span aria-hidden="true">→</span></a>

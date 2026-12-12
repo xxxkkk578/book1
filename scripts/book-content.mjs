@@ -3,16 +3,33 @@ import { join } from "node:path";
 import review from "../content/review.json" with { type: "json" };
 
 export const bookTitle = "近代数学基础";
-export const groups = [
-  { id: "homework", name: "作业重点" },
-  { id: "practice", name: "考点补练" },
-  { id: "past", name: "往年原题" },
-];
+const chapters = review.map((item, index) => ({
+  id: `chapter-${index + 1}`,
+  name: `第 ${index + 1} 题 · ${item.title}`,
+  title: item.title,
+  scope: item.scope,
+  theory: item.theory,
+  related: item.related ?? {},
+  units: item.practice.map(([number, label], position) => ({
+    number, label, code: `${index + 1}.${position + 1}`,
+  })),
+}));
+const appendix = {
+  id: "appendix",
+  name: "附录 · 选读",
+  units: [{ number: "25", code: "附录" }],
+};
+export const groups = [...chapters, appendix];
 
 const labels = ["题目", "解答", "数学依据"];
 
 export function displayNumber(exercise) {
-  return exercise.assignment ?? exercise.paperNumber ?? exercise.number;
+  return exercise.code;
+}
+
+export function pastPaper(exercises) {
+  return exercises.filter((exercise) => exercise.paperNumber)
+    .sort((a, b) => Number(a.paperNumber) - Number(b.paperNumber));
 }
 
 export function renderReview(escape, exerciseHref, theoryHref) {
@@ -22,12 +39,15 @@ export function renderReview(escape, exerciseHref, theoryHref) {
 
   return `<p class="review-intro">本次闭卷共 6 题，第 2–6 题以证明为主，也有计算。下列练习按课堂记录选配，原卷题号和分值沿用 2025—2026 学年第 1 学期试卷。</p>
   <ol class="review-list">
-    ${review.map((item, index) => `<li>
+    ${chapters.map((item, index) => `<li id="${item.id}">
       <h3><span>第 ${index + 1} 题</span> ${escape(item.title)}</h3>
       <p>${escape(item.scope)}</p>
       <dl>
-        <dt>练习</dt><dd>${links(item.practice, exerciseHref)}</dd>
-        <dt>依据</dt><dd>${links(item.theory, theoryHref)}</dd>
+        <dt>练习</dt><dd>${item.units.map(({ number, label, code }) =>
+          `<a href="${escape(exerciseHref(number))}"><span>${code}</span> ${escape(label)}</a>`,
+        ).join(" ")}</dd>
+        <dt>依据</dt><dd>${links(item.theory, theoryHref)}</dd>${Object.keys(item.related).length
+          ? `\n        <dt>关联</dt><dd>${links(item.related, exerciseHref)}</dd>` : ""}
       </dl>
     </li>`).join("\n")}
   </ol>`;
@@ -72,11 +92,9 @@ async function readExercise(input, filename, markdown) {
   const number = filename.slice(0, 2);
   const assignment = readField("作业编号");
   const paperNumber = readField("原卷题号");
-  const group = paperNumber ? groups[2] : assignment ? groups[0] : groups[1];
   return {
     filename,
     number,
-    group,
     title: tokens[titleAt + 1].content,
     assignment,
     paperNumber,
@@ -93,13 +111,13 @@ export async function readExercises(input, markdown) {
   }
 
   const exercises = await Promise.all(files.map((file) => readExercise(input, file, markdown)));
-  const past = exercises.filter((exercise) => exercise.paperNumber);
+  const past = pastPaper(exercises);
   if (past.map((exercise) => exercise.paperNumber).join() !== "1,2,3,4,5,6,7") {
-    throw new Error("往年原题须按原卷第 1 至 7 题排列。");
+    throw new Error("往年原题须完整收录原卷第 1 至 7 题，每题各一次。");
   }
 
   // Use the same subsection anchors for the web book and the EPUB.
-  const units = new Set(exercises.map((exercise) => exercise.number));
+  const units = new Map(exercises.map((exercise) => [exercise.number, exercise]));
   const subsections = new Set();
   for (const exercise of exercises) {
     const tokens = markdown.parse(exercise.sections["数学依据"], exercise);
@@ -112,13 +130,21 @@ export async function readExercises(input, markdown) {
     }
     exercise.foundations = markdown.renderer.render(tokens, markdown.options, exercise);
   }
-  for (const item of review) {
-    for (const key of Object.values(item.practice)) {
-      if (!units.has(key)) throw new Error(`复习目录「${item.title}」缺少单元 ${key}。`);
+  for (const item of chapters) {
+    for (const key of Object.values(item.related)) {
+      if (!units.has(key)) throw new Error(`复习目录「${item.title}」缺少关联单元 ${key}。`);
     }
     for (const key of Object.values(item.theory)) {
       if (!subsections.has(key)) throw new Error(`复习目录「${item.title}」缺少数学依据 ${key}。`);
     }
   }
-  return exercises;
+  // File numbers keep existing links stable. Only the chapter order controls reading.
+  const ordered = groups.flatMap((group) => group.units.map(({ number, code }) => {
+    const exercise = units.get(number);
+    if (!exercise) throw new Error(`「${group.name}」的单元 ${number} 缺失或重复。`);
+    units.delete(number);
+    return { ...exercise, group, code };
+  }));
+  if (units.size) throw new Error(`未分配章节的单元：${[...units.keys()].join("、")}。`);
+  return ordered;
 }

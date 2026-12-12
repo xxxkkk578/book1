@@ -135,7 +135,7 @@ async function readExercises(input, markdown) {
       tokens[start].attrSet("id", `theory-${key}`);
       // Markdown headings consist of opening, inline and closing tokens.
       return {
-        key, heading: tokens[start + 1].content,
+        key,
         headingHtml: render(start, start + 3), body: render(start + 3, starts[i + 1]),
       };
     });
@@ -186,6 +186,7 @@ async function readSummary(input, markdown, exercises, group, index) {
     }
     const keys = match[2].split(/,\s*/);
     const item = {
+      keys,
       title: match[1],
       id: `concept-${topics.length}-${topic.items.length + 1}`,
       html: markdown.render(body, { filename }),

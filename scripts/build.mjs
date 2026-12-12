@@ -5,8 +5,7 @@ import { tex } from "@mdit/plugin-tex";
 import katex from "katex";
 import MarkdownIt from "markdown-it";
 import { bookTitle, displayNumber, groups, pastPaper, readBook, renderReview, renderSummary } from "./book-content.mjs";
-import { buildTests } from "./build-tests.mjs";
-import { readStatements, renderNote } from "./statements.mjs";
+import { buildTests, readTestChapters, referenceGroup } from "./build-tests.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const repository = "https://github.com/xxxkkk578/book1";
@@ -47,8 +46,8 @@ function page({ title, description, prefix, math = false, foundations = false, t
   <meta name="description" content="${escape(description)}">
   <title>${escape(title)}</title>
   ${math ? `<link rel="stylesheet" href="${prefix}assets/katex/katex.min.css">` : ""}
-  <link rel="stylesheet" href="${prefix}assets/book.css">${tests ? `
-  <link rel="stylesheet" href="${prefix}assets/tests.css">
+  <link rel="stylesheet" href="${prefix}assets/book.css">${tests || foundations ? `
+  <link rel="stylesheet" href="${prefix}assets/tests.css">` : ""}${tests ? `
   <script defer src="${prefix}assets/tests.js"></script>` : ""}
   ${math ? `<script defer src="${prefix}assets/reading.js"></script>` : ""}
 </head>
@@ -154,7 +153,7 @@ function sidebar(entries, { current, foundations = false } = {}) {
       <summary>浏览${label}</summary>
       <nav aria-label="${label}">
         ${groups.map((group) => `<div class="side-group">
-          <p>${escape(group.name)}</p>
+          <p>${foundations ? `<a href="#${group.id}">${escape(group.name)}</a>` : escape(group.name)}</p>
           <ol>
             ${entries.filter((entry) => entry.group === group).map(link).join("\n")}
           </ol>
@@ -241,34 +240,88 @@ function readingPage({ entries, summaries }, entry, index) {
   });
 }
 
-function foundationsPage({ exercises, entries, summaries }, statements) {
-  const sections = exercises.map((exercise, index) => {
-    const id = foundationId(exercise);
-    const heading = exercises[index - 1]?.group === exercise.group ? "" :
-      `<p class="chapter-title" id="${exercise.group.id}">${escape(exercise.group.name)}</p>`;
-    return `${heading}<section class="foundation-section" id="${id}" aria-labelledby="${id}-title">
-        <div class="foundation-heading">
-          <h2 id="${id}-title">${numberedTitle(exercise)}</h2>
-          <a class="foundation-backlink" href="exercises/${exercise.number}.html">返回题目 <span aria-hidden="true">→</span></a>
-        </div>
-        ${exercise.notes.map((note) => renderNote(note, statements.get(note.key), markdown)).join("\n")}
-      </section>`;
-  }).join("\n      ");
+function cardLink({ items, concept, summary, number }, home) {
+  const chapter = home === summary.group ? "" : `第 ${number} 章 · `;
+  const range = items.length === 1 ? items[0].n : `${items[0].n}–${items.at(-1).n}`;
+  return `<a href="#${summary.group.id}-q-${items[0].n}"><span>${chapter}第 ${range} 题</span> ${escape(concept.title)}</a>`;
+}
+
+function exerciseGuide(exercise, matches, linksForNote) {
+  const id = foundationId(exercise);
+  const links = (cards) => cards.map((group) => cardLink(group, exercise.group)).join("\n");
+  return `<section class="foundation-section" id="${id}" aria-labelledby="${id}-title">
+    <div class="foundation-heading">
+      <h2 id="${id}-title">${numberedTitle(exercise)}</h2>
+      <a class="foundation-backlink" href="exercises/${exercise.number}.html">返回题目 <span aria-hidden="true">→</span></a>
+    </div>
+    <nav class="concept-links" aria-label="本题相关卡片">${links(matches)}</nav>
+    <details class="statement-notes">
+      <summary><span class="toggle-mark" aria-hidden="true"></span>查看本题依据原文与出处</summary>
+      <div class="prose">${exercise.notes.map((note) => `${note.headingHtml}
+        <div class="uses">相关卡片 ${links(linksForNote.get(note.key))}</div>
+        ${note.body}`).join("\n")}</div>
+    </details>
+  </section>`;
+}
+
+function foundationsPage({ exercises, entries }, chapters) {
+  const cards = chapters.flatMap((chapter) => chapter.groups);
+  const total = chapters.reduce((sum, chapter) => sum + chapter.questions.length, 0);
+  // The optional seventh exam problem draws on the first and fifth chapters.
+  // Its three sources have no separate quiz, so reuse the relevant C groups.
+  const appendixKeys = {
+    "25-1": ["13-1", "09-1"],
+    "25-2": ["09-5"],
+    "25-3": ["09-1", "08-12"],
+  };
+  const guides = new Map();
+  for (const exercise of exercises) {
+    const home = exercise.group;
+    const linksForNote = new Map(exercise.keys.map((key) => {
+      const matches = appendixKeys[key]
+        ? appendixKeys[key].map((k) => cards.find((g) => g.concept.keys.includes(k)))
+        : cards.filter((g) => g.concept.keys.includes(key));
+      if (!matches.length || matches.includes(undefined)) throw new Error(`数学依据 ${key} 缺少对应卡片。`);
+      return [key, matches];
+    }));
+    const matches = new Set([...linksForNote.values()].flat());
+    const ordered = cards.filter((g) => matches.has(g))
+      .sort((a, b) => Number(b.summary.group === home) - Number(a.summary.group === home));
+    // Keep old exercise/theory URLs and place the selected guide immediately
+    // before its first relevant card, without duplicating shared exercises.
+    const position = home.id === "appendix" ? "appendix" : ordered[0];
+    guides.set(position, (guides.get(position) ?? "") + exerciseGuide(exercise, ordered, linksForNote));
+  }
+  const sections = chapters.map((chapter) => {
+    const { number, title, summary, groups } = chapter;
+    return `<section class="reference-chapter" id="${summary.group.id}">
+      <div class="chapter-bar">
+        <h2 class="chapter-title">第 ${number} 章 · ${title}</h2>
+        <a class="text-link" href="tests/${number}-c.html">C 版 · ${chapter.questions.length} 题 →</a>
+      </div>
+      <details class="statement-notes chapter-guide">
+        <summary><span class="toggle-mark" aria-hidden="true"></span>按知识点查找（${groups.length}）</summary>
+        <nav class="concept-links" aria-label="第 ${number} 章知识点">${groups.map((g) => cardLink(g, summary.group)).join("\n")}</nav>
+      </details>
+      ${groups.map((g) => (guides.get(g) ?? "") + referenceGroup(g, escape, { onIndex: true })).join("\n")}
+      <a class="text-link" href="#main">↑ 返回章节目录</a>
+    </section>`;
+  }).join("\n");
 
   return page({
     title: `数学依据 · ${bookTitle}`,
-    description: "按题查阅重点作业、考点补练和往年原题使用的定义、定理和公理。",
+    description: "按章节、知识点和习题查阅 C 版原题卡片中的条件、结论与完整数学依据。",
     prefix: "./",
     math: true,
     foundations: true,
     content: `<div class="frame reading-layout">
     ${sidebar(entries, { foundations: true })}
-    <main class="exercise" id="main">
+    <main class="exercise reference-index" id="main">
       <header class="exercise-head">
         <h1>数学依据</h1>
-        <p>每条依据先列适用条件，再列结论。展开可查看原文与说明。</p>
+        <p>共 ${total} 张卡片，题号与测试题 C 版一致。每题先列条件，再列结论。</p>
         <ol class="catalog chapter-links">
-          ${summaries.map(({ group }, i) => `<li>
+          ${chapters.map(({ summary: { group } }, i) => `<li>
             <a class="catalog-link" href="#${group.id}">
               <span class="number">${i + 1}</span><span>${escape(group.title)}</span><span aria-hidden="true">↓</span>
             </a>
@@ -276,6 +329,7 @@ function foundationsPage({ exercises, entries, summaries }, statements) {
         </ol>
       </header>
       ${sections}
+      <div id="appendix">${guides.get("appendix")}</div>
     </main>
   </div>`,
   });
@@ -301,14 +355,14 @@ async function copyAssets(output) {
 export async function buildBook(input, output) {
   const book = await readBook(input, markdown);
   const index = indexPage(book);
-  const statements = await readStatements(input, book.exercises, markdown);
-  const foundations = foundationsPage(book, statements);
+  const chapters = await readTestChapters(input, book.summaries, markdown);
+  const foundations = foundationsPage(book, chapters);
   const pages = book.entries.map((entry, index) => readingPage(book, entry, index));
   const exerciseDir = join(output, "exercises");
   await mkdir(exerciseDir, { recursive: true });
   await Promise.all([
     copyAssets(output),
-    buildTests(input, output, book.summaries, markdown, page),
+    buildTests(output, chapters, markdown, page),
     writeFile(join(output, ".nojekyll"), ""),
     writeFile(join(output, "index.html"), index),
     writeFile(join(output, "foundations.html"), foundations),

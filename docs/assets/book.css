@@ -558,9 +558,30 @@ summary::-webkit-details-marker { display: none; }
 .reading-section > summary:hover,
 .foundation-link:hover { background: var(--soft); }
 
-.chapter-title { margin: 2.4rem 0 0; scroll-margin-top: 1rem; color: var(--accent); font: 700 1.45rem/1.4 var(--serif); }
+.side-group p a[href^="#"] { display: block; padding: .35rem .62rem; margin-left: -.62rem; min-height: 0; }
+.side-group p a[href^="#"]:not([aria-current]) { color: inherit; }
+.side-group p a[href^="#"]:hover { text-decoration: underline; }
+.reference-chapter { margin-top: 2.3rem; scroll-margin-top: 1rem; }
+.reference-chapter + .reference-chapter { border-top: 1px solid var(--line); padding-top: 1.2rem; }
+.chapter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem 1rem;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.chapter-title { margin: 0; color: var(--accent); font: 700 1.5rem/1.4 var(--serif); }
+.reference-chapter .text-link { font-size: .88rem; }
+.chapter-guide { margin-bottom: .8rem; }
+.chapter-guide .concept-links { padding: .7rem 1rem; border-radius: .35rem; background: var(--soft); }
+.reference-index .concept-links a span { color: var(--quiet); font-size: .8rem; white-space: nowrap; }
+.foundation-section .uses a { white-space: normal; }
+/* A link from an exercise shows its guide just above the relevant cards. */
+.reference-chapter .foundation-section:not(:target):not(:has(:target)) { display: none; }
 .foundation-section { margin-block: 1.2rem; }
-.foundation-section:target { border-color: var(--accent); }
+.foundation-section:target, .foundation-section:has(:target) { border-color: var(--accent); }
+.foundation-section .concept-links { padding-bottom: .25rem; }
+.foundation-section .statement-notes { padding: 0 clamp(1.1rem, 4vw, 2rem) .55rem; }
 .foundation-section h3 { scroll-margin-top: 1rem; }
 .foundation-section h3:target { color: var(--accent); background: var(--soft); }
 
@@ -583,16 +604,6 @@ summary::-webkit-details-marker { display: none; }
 .test-row.result > span { background: var(--soft); color: var(--accent); }
 .test-row p, .test-stem p { margin: 0; min-width: 0; }
 
-.statement {
-  padding: 1.25rem clamp(1.1rem, 4vw, 2rem) .75rem;
-  line-height: 1.9;
-  overflow-wrap: anywhere;
-}
-.statement + .statement { border-top: 1px solid var(--line); }
-.statement h3 { margin: 0; font-size: 1.17rem; color: var(--accent-dark); }
-.statement h3 > span { font-family: var(--numerals); margin-right: .2em; }
-.statement-pair + .statement-pair { margin-top: 1rem; border-top: 1px dashed var(--line); }
-.statement-source { margin: 1rem 0 0; font-size: .83rem; color: var(--quiet); }
 .statement-notes > summary {
   display: flex;
   align-items: center;
@@ -839,7 +850,9 @@ summary::-webkit-details-marker { display: none; }
   .concept,
   .concept-links,
   .foundation-heading,
-  .statement { padding-inline: .92rem; }
+  .foundation-section .statement-notes { padding-inline: .92rem; }
+  .chapter-title { font-size: 1.22rem; }
+  .chapter-guide .concept-links { display: grid; gap: .45rem; }
   .test-stem, .test-row { grid-template-columns: 2.25rem minmax(0, 1fr); gap: .6rem; }
   .test-row > span { font-size: .78rem; }
 }
@@ -860,8 +873,8 @@ summary::-webkit-details-marker { display: none; }
   .reading-layout, .hero { display: block; padding-block: 0; }
   .reading-section > summary { border: 0; padding-bottom: 0; }
   .question, .reading-section, .directory-past, .foundation-section, .concept { background: white; box-shadow: none; }
-  .concept, .statement-pair { break-inside: avoid; }
-  .statement-notes > summary { display: none; }
+  .concept { break-inside: avoid; }
+  .statement-notes > summary, .reference-chapter .text-link { display: none; }
   .review-list li { break-inside: avoid; }
   .math-scroll { overflow: visible; }
 }

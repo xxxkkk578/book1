@@ -5,15 +5,23 @@ if (exerciseMenu) {
   const syncMenu = ({ matches }) => { exerciseMenu.open = !matches; };
   syncMenu(smallScreen);
   smallScreen.addEventListener("change", syncMenu);
+  exerciseMenu.addEventListener("click", (event) => {
+    if (smallScreen.matches && event.target.closest('.side-group a[href^="#"]')) exerciseMenu.open = false;
+  });
 }
 
 function revealSection() {
   const section = document.getElementById(location.hash.slice(1));
   if (section instanceof HTMLDetailsElement) section.open = true;
+  const notes = section?.closest(".statement-notes");
+  if (notes && !notes.open) {
+    notes.open = true;
+    section.scrollIntoView();
+  }
 
-  // A link from the exam guide can target a single definition inside a chapter.
+  // Exercise links and individual references both highlight their parent unit.
   if (!exerciseMenu) return;
-  const chapter = section?.closest(".foundation-section");
+  const chapter = section?.closest(".foundation-section, .reference-chapter, #appendix");
   const previous = exerciseMenu.querySelector('[aria-current="location"]');
   previous?.removeAttribute("aria-current");
   if (chapter) {

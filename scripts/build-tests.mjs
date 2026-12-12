@@ -1,7 +1,6 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { bookTitle } from "./book-content.mjs";
-import { renderStatement } from "./statements.mjs";
 
 const modes = [
   {
@@ -51,7 +50,14 @@ async function readChapter(input, summary, number, markdown) {
   if (next !== concepts.length || questions.at(-1)?.concept !== concepts.at(-1)) {
     throw new Error(`${filename} 没有覆盖本章所有知识点。`);
   }
-  return { number, summary, title: markdown.utils.escapeHtml(summary.group.title), count: concepts.length, questions };
+  const groups = Array.from(Map.groupBy(questions, (q) => q.concept), ([concept, items]) => ({
+    concept, items, summary, number,
+  }));
+  return { number, summary, title: markdown.utils.escapeHtml(summary.group.title), count: concepts.length, questions, groups };
+}
+
+export function readTestChapters(input, summaries, markdown) {
+  return Promise.all(summaries.map((summary, i) => readChapter(input, summary, i + 1, markdown)));
 }
 
 function directory(chapters) {
@@ -115,41 +121,47 @@ function fillIn(q, mode, sourceLink) {
     </details>`;
 }
 
-function questionCard(q, mode, summary, escape) {
-  const { n, concept } = q;
-  const source = `../exercises/${summary.number}.html#${concept.id}`;
-  const body = mode.blank
-    ? fillIn(q, mode, `<a href="${source}">回看 ${summary.code} · ${escape(concept.title)} →</a>`)
-    : `${renderStatement(q)}
-    <div class="reference-links">
-      <a href="#${concept.id}">完整依据 ↓</a>
-      <a href="${source}">回看章末 ${summary.code}<span> · ${escape(concept.title)}</span> →</a>
-    </div>`;
-  return `<article id="q-${n}" class="test-item" aria-label="第 ${n} 题">
+function questionCard({ n, context }, body, prefix = "") {
+  return `<article id="${prefix}q-${n}" class="test-item" aria-label="第 ${n} 题">
     <div class="test-stem">
       <span class="test-index">${twoDigits(n)}</span>
-      <p>${q.context}</p>
+      <p>${context}</p>
     </div>
     ${body}
   </article>`;
 }
 
-function questionsFor({ questions, summary }, mode, escape) {
-  const card = (q) => questionCard(q, mode, summary, escape);
-  if (mode.blank) return questions.map(card).join("\n");
-
-  // Several questions can test the same concept. Include its full chapter
-  // text once, directly after those questions, with links back to each one.
-  const groups = Map.groupBy(questions, (q) => q.concept);
-  return Array.from(groups, ([concept, items]) => `<div class="reference-group">
+// The chapter page and the book-wide index render the same C cards and notes.
+// On the index each chapter needs its own fragment namespace.
+export function referenceGroup({ concept, items, summary }, escape, { onIndex = false } = {}) {
+  const prefix = onIndex ? `${summary.group.id}-` : "";
+  const source = `${onIndex ? "" : "../"}exercises/${summary.number}.html#${concept.id}`;
+  const title = escape(concept.title);
+  const heading = onIndex ? "h3" : "h2";
+  const card = (q) => questionCard(q, `<div class="test-row"><span>条件</span><p>${q.条件}</p></div>
+    <div class="test-row result"><span>结论</span><p>${q.结论}</p></div>
+    <div class="reference-links">
+      <a href="#${prefix}${concept.id}">完整依据 ↓</a>
+      <a href="${source}">回看章末 ${summary.code}<span> · ${title}</span> →</a>
+    </div>`, prefix);
+  return `<div class="reference-group">
     ${items.map(card).join("\n")}
-    <section class="concept test-basis" id="${concept.id}">
+    <section class="concept test-basis" id="${prefix}${concept.id}">
       <p class="basis-heading">数学依据</p>
-      <h2>${escape(concept.title)}</h2>
+      <${heading}>${title}</${heading}>
       <div class="prose">${concept.html}</div>
-      <p class="uses">返回原题 ${items.map(({ n }) => `<a href="#q-${n}">第 ${n} 题 ↑</a>`).join(" ")}</p>
+      <p class="uses">返回原题 ${items.map(({ n }) => `<a href="#${prefix}q-${n}">第 ${n} 题 ↑</a>`).join(" ")}</p>
     </section>
-  </div>`).join("\n");
+  </div>`;
+}
+
+function questionsFor({ questions, summary, groups }, mode, escape) {
+  if (!mode.blank) return groups.map((group) => referenceGroup(group, escape)).join("\n");
+  return questions.map((q) => {
+    const source = `../exercises/${summary.number}.html#${q.concept.id}`;
+    const link = `<a href="${source}">回看 ${summary.code} · ${escape(q.concept.title)} →</a>`;
+    return questionCard(q, fillIn(q, mode, link));
+  }).join("\n");
 }
 
 function testPage(chapters, chapter, mode, escape) {
@@ -184,8 +196,7 @@ function testPage(chapters, chapter, mode, escape) {
   </div>`;
 }
 
-export async function buildTests(input, output, summaries, markdown, page) {
-  const chapters = await Promise.all(summaries.map((summary, i) => readChapter(input, summary, i + 1, markdown)));
+export async function buildTests(output, chapters, markdown, page) {
   const dir = join(output, "tests");
   await mkdir(dir, { recursive: true });
   const write = (file, title, content) => writeFile(join(dir, file), page({

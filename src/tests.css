@@ -162,8 +162,9 @@
   border-radius: .5rem;
 }
 .basis-heading { margin: 0 0 .35rem; color: var(--accent); font-size: .85rem; font-weight: 700; }
-.test-basis h2 { margin: 0 0 .85rem; font-size: 1.3rem; }
+.test-basis h2, .test-basis h3 { margin: 0 0 .85rem; font-size: 1.3rem; color: var(--ink); }
 .test-basis .uses { font-size: .88rem; }
+.reference-index .test-item, .reference-index .test-basis { scroll-margin-top: 1rem; }
 
 @media (max-width: 61rem) {
   .mode-prompt, .reference-links a span { display: none; }

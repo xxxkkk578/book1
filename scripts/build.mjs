@@ -6,6 +6,7 @@ import katex from "katex";
 import MarkdownIt from "markdown-it";
 import { bookTitle, displayNumber, groups, pastPaper, readBook, renderReview, renderSummary } from "./book-content.mjs";
 import { buildTests } from "./build-tests.mjs";
+import { readStatements, renderNote } from "./statements.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const repository = "https://github.com/xxxkkk578/book1";
@@ -194,7 +195,7 @@ function exerciseBody(exercise, summary) {
         ${summary ? `<section class="reading-section exercise-theory" id="foundations">
           <div class="foundation-heading">
             <h2 class="section-name"><a href="${summary.number}.html"><span class="section-code">${summary.code}</span> ${summary.title} →</a></h2>
-            <a class="foundation-backlink" href="${detailed}">查看本题依据原文</a>
+            <a class="foundation-backlink" href="${detailed}">查看本题的结论与条件</a>
           </div>
           <div class="concept-links">${concepts.map(({ id, title }) =>
             `<a href="${summary.number}.html#${id}">${escape(title)}</a>`).join(" ")}</div>
@@ -240,7 +241,7 @@ function readingPage({ entries, summaries }, entry, index) {
   });
 }
 
-function foundationsPage({ exercises, entries, summaries }) {
+function foundationsPage({ exercises, entries, summaries }, statements) {
   const sections = exercises.map((exercise, index) => {
     const id = foundationId(exercise);
     const heading = exercises[index - 1]?.group === exercise.group ? "" :
@@ -250,7 +251,7 @@ function foundationsPage({ exercises, entries, summaries }) {
           <h2 id="${id}-title">${numberedTitle(exercise)}</h2>
           <a class="foundation-backlink" href="exercises/${exercise.number}.html">返回题目 <span aria-hidden="true">→</span></a>
         </div>
-        <div class="prose">${exercise.foundations}</div>
+        ${exercise.notes.map((note) => renderNote(note, statements.get(note.key), markdown)).join("\n")}
       </section>`;
   }).join("\n      ");
 
@@ -265,11 +266,11 @@ function foundationsPage({ exercises, entries, summaries }) {
     <main class="exercise" id="main">
       <header class="exercise-head">
         <h1>数学依据</h1>
-        <p>按章查阅定义、公理和定理，或在下方按练习查阅原文。</p>
+        <p>每条依据先列结论，再列适用条件。展开可查看原文与说明。</p>
         <ol class="catalog chapter-links">
-          ${summaries.map(({ number, code, group }) => `<li>
-            <a class="catalog-link" href="exercises/${number}.html">
-              <span class="number">${code}</span><span>${escape(group.title)}</span><span aria-hidden="true">→</span>
+          ${summaries.map(({ group }, i) => `<li>
+            <a class="catalog-link" href="#${group.id}">
+              <span class="number">${i + 1}</span><span>${escape(group.title)}</span><span aria-hidden="true">↓</span>
             </a>
           </li>`).join("\n")}
         </ol>
@@ -300,7 +301,8 @@ async function copyAssets(output) {
 export async function buildBook(input, output) {
   const book = await readBook(input, markdown);
   const index = indexPage(book);
-  const foundations = foundationsPage(book);
+  const statements = await readStatements(input, book.exercises, markdown);
+  const foundations = foundationsPage(book, statements);
   const pages = book.entries.map((entry, index) => readingPage(book, entry, index));
   const exerciseDir = join(output, "exercises");
   await mkdir(exerciseDir, { recursive: true });

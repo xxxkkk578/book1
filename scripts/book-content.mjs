@@ -126,15 +126,21 @@ async function readExercises(input, markdown) {
   const subsections = new Set();
   for (const exercise of exercises) {
     const tokens = markdown.parse(exercise.sections["数学依据"], exercise);
-    exercise.keys = [];
-    for (const token of tokens) {
-      if (token.type !== "heading_open" || token.tag !== "h3") continue;
-      const key = `${exercise.number}-${exercise.keys.length + 1}`;
-      exercise.keys.push(key);
+    const starts = tokens.flatMap((t, i) => t.type === "heading_open" && t.tag === "h3" ? [i] : []);
+    if (starts[0] !== 0) throw new Error(`${exercise.filename} 的数学依据须以三级标题开头。`);
+    const render = (start, end) => markdown.renderer.render(tokens.slice(start, end), markdown.options, exercise);
+    exercise.notes = starts.map((start, i) => {
+      const key = `${exercise.number}-${i + 1}`;
       subsections.add(key);
-      token.attrSet("id", `theory-${key}`);
-    }
-    exercise.foundations = markdown.renderer.render(tokens, markdown.options, exercise);
+      tokens[start].attrSet("id", `theory-${key}`);
+      // Markdown headings consist of opening, inline and closing tokens.
+      return {
+        key, heading: tokens[start + 1].content,
+        headingHtml: render(start, start + 3), body: render(start + 3, starts[i + 1]),
+      };
+    });
+    exercise.keys = exercise.notes.map((note) => note.key);
+    exercise.foundations = exercise.notes.map(({ headingHtml, body }) => headingHtml + body).join("");
   }
   for (const item of chapters) {
     for (const key of Object.values(item.related)) {

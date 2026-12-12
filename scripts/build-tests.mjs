@@ -1,17 +1,27 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { bookTitle } from "./book-content.mjs";
+import { renderStatement } from "./statements.mjs";
 
 const modes = [
-  { id: "a", label: "A", given: "条件", blank: "结论" },
-  { id: "b", label: "B", given: "结论", blank: "条件" },
+  {
+    id: "a", label: "A", action: "填结论", given: "条件", blank: "结论",
+    note: "根据所给条件，补全定义、公式或定理的结论。",
+  },
+  {
+    id: "b", label: "B", action: "填条件", given: "结论", blank: "条件",
+    note: "按原定义或定理补全条件。定理中的充分条件未必是必要条件。",
+  },
+  {
+    id: "c", label: "C", action: "查看原题",
+    note: "每题先列结论，再列条件。每组题后附完整的数学依据和出处。",
+  },
 ];
 
 const href = (chapter, mode) => `${chapter.number}-${mode.id}.html`;
 const twoDigits = (n) => String(n).padStart(2, "0");
 
-// Each question supplies both halves once. The two versions use exactly the
-// same question order, context and reference, with the visible half reversed.
+// All three views share the question order, wording and source reference.
 async function readChapter(input, summary, number, markdown) {
   const filename = `tests/${number}.md`;
   const source = await readFile(join(input, filename), "utf8");
@@ -36,7 +46,7 @@ async function readChapter(input, summary, number, markdown) {
       throw new Error(`${filename} 第 ${questions.length + 1} 题需要题干、条件和结论。`);
     }
     const [context, condition, result] = match.slice(1).map((text) => markdown.renderInline(text, { filename }));
-    questions.push({ context, 条件: condition, 结论: result, concept: current });
+    questions.push({ n: questions.length + 1, context, 条件: condition, 结论: result, concept: current });
   }
   if (next !== concepts.length || questions.at(-1)?.concept !== concepts.at(-1)) {
     throw new Error(`${filename} 没有覆盖本章所有知识点。`);
@@ -50,7 +60,7 @@ function directory(chapters) {
     <header>
       <p class="eyebrow">测试题 · ${chapters.length} 章 · 每版 ${total} 题</p>
       <h1>数学依据填空题</h1>
-      <p>A 版给条件，填结论。B 版给结论，填条件。两版题号相同，答完一题就能展开答案核对。</p>
+      <p>A 版给条件，填结论。B 版给结论，填条件。C 版按相同题号列出结论、条件和完整的数学依据。</p>
     </header>
     <ol class="test-chapters">
       ${chapters.map((c) => `<li id="${c.summary.group.id}">
@@ -60,7 +70,7 @@ function directory(chapters) {
           <p>${c.count} 个知识点 · ${c.questions.length} 道填空题</p>
         </div>
         <div class="test-actions">
-          ${modes.map((m) => `<a href="${href(c, m)}" aria-label="第 ${c.number} 章 ${m.label} 版，填${m.blank}"><b>${m.label}</b> 填${m.blank}</a>`).join("\n")}
+          ${modes.map((m) => `<a href="${href(c, m)}" aria-label="第 ${c.number} 章 ${m.label} 版，${m.action}"><b>${m.label}</b> ${m.action}</a>`).join("\n")}
         </div>
       </li>`).join("\n")}
     </ol>
@@ -89,28 +99,61 @@ function sidebar(chapters, chapter, mode) {
   </aside>`;
 }
 
-function questionCard(q, n, mode, summary, escape) {
+function fillIn(q, mode, sourceLink) {
+  const rows = ["条件", "结论"].map((name) => name === mode.blank
+    ? `<label class="test-row blank"><span>${name}</span>
+      <textarea rows="1" autocomplete="off" spellcheck="false" aria-label="第 ${q.n} 题，填${name}" placeholder="在这里填写${name}，也可默答"></textarea>
+    </label>`
+    : `<div class="test-row given"><span>${name}</span><p>${q[name]}</p></div>`);
+  return `${rows.join("\n    ")}
+    <details class="test-answer">
+      <summary><span class="toggle-mark" aria-hidden="true"></span><span class="show-answer">查看答案</span><span class="hide-answer">收起答案</span></summary>
+      <div class="answer-body">
+        <div class="test-row"><span>${mode.blank}</span><p>${q[mode.blank]}</p></div>
+        ${sourceLink}
+      </div>
+    </details>`;
+}
+
+function questionCard(q, mode, summary, escape) {
+  const { n, concept } = q;
+  const source = `../exercises/${summary.number}.html#${concept.id}`;
+  const body = mode.blank
+    ? fillIn(q, mode, `<a href="${source}">回看 ${summary.code} · ${escape(concept.title)} →</a>`)
+    : `${renderStatement(q)}
+    <div class="reference-links">
+      <a href="#${concept.id}">完整依据 ↓</a>
+      <a href="${source}">回看章末 ${summary.code}<span> · ${escape(concept.title)}</span> →</a>
+    </div>`;
   return `<article id="q-${n}" class="test-item" aria-label="第 ${n} 题">
     <div class="test-stem">
       <span class="test-index">${twoDigits(n)}</span>
       <p>${q.context}</p>
     </div>
-    <div class="test-row given"><span>${mode.given}</span><p>${q[mode.given]}</p></div>
-    <label class="test-row blank"><span>${mode.blank}</span>
-      <textarea rows="1" autocomplete="off" spellcheck="false" aria-label="第 ${n} 题，填${mode.blank}" placeholder="在这里填写${mode.blank}，也可默答"></textarea>
-    </label>
-    <details class="test-answer">
-      <summary><span class="toggle-mark" aria-hidden="true"></span><span class="show-answer">查看答案</span><span class="hide-answer">收起答案</span></summary>
-      <div class="answer-body">
-        <div class="test-row"><span>${mode.blank}</span><p>${q[mode.blank]}</p></div>
-        <a href="../exercises/${summary.number}.html#${q.concept.id}">回看 ${summary.code} · ${escape(q.concept.title)} →</a>
-      </div>
-    </details>
+    ${body}
   </article>`;
 }
 
+function questionsFor({ questions, summary }, mode, escape) {
+  const card = (q) => questionCard(q, mode, summary, escape);
+  if (mode.blank) return questions.map(card).join("\n");
+
+  // Several questions can test the same concept. Include its full chapter
+  // text once, directly after those questions, with links back to each one.
+  const groups = Map.groupBy(questions, (q) => q.concept);
+  return Array.from(groups, ([concept, items]) => `<div class="reference-group">
+    ${items.map(card).join("\n")}
+    <section class="concept test-basis" id="${concept.id}">
+      <p class="basis-heading">数学依据</p>
+      <h2>${escape(concept.title)}</h2>
+      <div class="prose">${concept.html}</div>
+      <p class="uses">返回原题 ${items.map(({ n }) => `<a href="#q-${n}">第 ${n} 题 ↑</a>`).join(" ")}</p>
+    </section>
+  </div>`).join("\n");
+}
+
 function testPage(chapters, chapter, mode, escape) {
-  const { number, title, summary, questions } = chapter;
+  const { number, title, questions } = chapter;
   const adjacent = (c, label) => c ? `<a class="pager-link" href="${href(c, mode)}">
     <span class="pager-label">${label} · 第 ${c.number} 章</span><span>${c.title}</span></a>` : "";
   return `<div class="frame reading-layout test-layout">
@@ -118,21 +161,19 @@ function testPage(chapters, chapter, mode, escape) {
     <main id="main" class="test-sheet">
       <nav class="breadcrumb" aria-label="当前位置">
         <a href="index.html">测试题</a><span aria-hidden="true">/</span>
-        <span>第 ${number} 章 · 数学依据填空</span>
+        <span>第 ${number} 章 · ${mode.blank ? "数学依据填空" : "数学依据原题"}</span>
       </nav>
       <header class="exercise-head">
         <h1>${title}</h1>
-        <p>${mode.id === "a"
-          ? "根据所给条件，补全定义、公式或定理的结论。"
-          : "按原定义或定理补全条件。定理中的充分条件未必是必要条件。"}</p>
+        <p>${mode.note}</p>
       </header>
       <div class="test-toolbar">
-        <nav class="test-actions" aria-label="切换填空版本">
-          ${modes.map((m) => `<a href="${href(chapter, m)}"${mode === m ? ' aria-current="page"' : ""}><b>${m.label}</b> 给${m.given}，填${m.blank}</a>`).join("\n")}
+        <nav class="test-actions" aria-label="切换测试版本">
+          ${modes.map((m) => `<a href="${href(chapter, m)}"${mode === m ? ' aria-current="page"' : ""}><b>${m.label}</b> <span>${m.given ? `<span class="mode-prompt">给${m.given}，</span>` : ""}${m.action}</span></a>`).join("\n")}
         </nav>
-        <span class="tally"><span hidden>已填 <output>0</output> / </span>${questions.length} 题</span>
+        <span class="tally">${mode.blank ? '<span hidden>已填 <output>0</output> / </span>' : "共 "}${questions.length} 题</span>
       </div>
-      ${questions.map((q, i) => questionCard(q, i + 1, mode, summary, escape)).join("\n")}
+      ${questionsFor(chapter, mode, escape)}
       <nav class="pager" aria-label="相邻章节">
         ${[
           adjacent(chapters[number - 2], "← 上一章"),
@@ -149,13 +190,13 @@ export async function buildTests(input, output, summaries, markdown, page) {
   await mkdir(dir, { recursive: true });
   const write = (file, title, content) => writeFile(join(dir, file), page({
     title: `${title} · ${bookTitle}`, prefix: "../", tests: true, math: true,
-    description: `${title}。根据章末数学依据，练习补全定义、公理和定理，逐题查看答案。`,
+    description: `${title}。按题号练习补全定义、公理和定理，或查看原题的结论、条件和完整数学依据。`,
     content,
   }));
   await Promise.all([
     write("index.html", "数学依据填空题", directory(chapters)),
     ...chapters.flatMap((c) => modes.map((m) => write(
-      href(c, m), `第 ${c.number} 章 ${c.title} · ${m.label} 版填${m.blank}`,
+      href(c, m), `第 ${c.number} 章 ${c.title} · ${m.label} 版${m.action}`,
       testPage(chapters, c, m, markdown.utils.escapeHtml),
     ))),
   ]);

@@ -50,8 +50,8 @@ async function readChapter(input, summary, number, markdown) {
   if (next !== concepts.length || questions.at(-1)?.concept !== concepts.at(-1)) {
     throw new Error(`${filename} 没有覆盖本章所有知识点。`);
   }
-  const groups = Array.from(Map.groupBy(questions, (q) => q.concept), ([concept, items]) => ({
-    concept, items, summary, number,
+  const groups = Array.from(Map.groupBy(questions, (q) => q.concept), ([concept, items], i) => ({
+    concept, items, summary, number, basisNumber: twoDigits(i + 1),
   }));
   return { number, summary, title: markdown.utils.escapeHtml(summary.group.title), count: concepts.length, questions, groups };
 }
@@ -132,7 +132,7 @@ function questionCard({ n, context }, body, prefix = "") {
 }
 
 // The C page, chapter summary and index share the cards and lecture text.
-export function referenceGroup({ concept, items, summary, number }, escape, { view = "test", exercises = "" } = {}) {
+export function referenceGroup({ concept, items, summary, number, basisNumber }, escape, { view = "test", exercises = "" } = {}) {
   const onIndex = view === "index";
   const onSummary = view === "summary";
   const prefix = onIndex ? `${summary.group.id}-` : "";
@@ -141,6 +141,7 @@ export function referenceGroup({ concept, items, summary, number }, escape, { vi
   const heading = view === "test" ? "h2" : "h3";
   // Existing links to a concept should land on the cards, before the long explanation.
   const basisId = onSummary ? `basis-${concept.id}` : prefix + concept.id;
+  const range = items.length === 1 ? twoDigits(items[0].n) : `${twoDigits(items[0].n)}–${twoDigits(items.at(-1).n)}`;
   const related = (n) => onSummary
     ? `<a href="../tests/${number}-a.html#q-${n}">A 填结论</a>
       <a href="../tests/${number}-b.html#q-${n}">B 填条件</a>`
@@ -148,13 +149,13 @@ export function referenceGroup({ concept, items, summary, number }, escape, { vi
   const card = (q) => questionCard(q, `<div class="test-row"><span>条件</span><p>${q.条件}</p></div>
     <div class="test-row result"><span>结论</span><p>${q.结论}</p></div>
     <div class="reference-links">
-      <a href="#${basisId}">完整依据 ↓</a>
+      <a href="#${basisId}">完整依据 ${basisNumber} ↓</a>
       ${related(q.n)}
     </div>`, prefix);
   return `<div class="reference-group"${onSummary ? ` id="${concept.id}"` : ""}>
     ${items.map(card).join("\n")}
     <section class="concept test-basis" id="${basisId}">
-      <p class="basis-heading">数学依据</p>
+      <p class="basis-heading">数学依据 ${basisNumber} <span>对应第 ${range} 题</span></p>
       <${heading}>${title}</${heading}>
       <div class="prose">${concept.html}</div>
       <p class="uses">返回原题 ${items.map(({ n }) => `<a href="#${prefix}q-${n}">第 ${n} 题 ↑</a>`).join(" ")}</p>${exercises ? `\n      ${exercises}` : ""}

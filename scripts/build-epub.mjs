@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { tex } from "@mdit/plugin-tex";
 import { strToU8, zipSync } from "fflate";
 import MarkdownIt from "markdown-it";
-import { bookTitle, groups, readExercises } from "./book-content.mjs";
+import { bookTitle, displayNumber, groups, readExercises, renderReview } from "./book-content.mjs";
 import { createEpubMath } from "./epub-math.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -20,7 +20,8 @@ const { render, images } = createEpubMath();
 const markdown = new MarkdownIt({ xhtmlOut: true }).use(tex, { delimiters: "all", render });
 const escape = markdown.utils.escapeHtml;
 const filename = (part, exercise) => `${part.id}-${exercise.number}.xhtml`;
-const label = (exercise) => `${exercise.assignment ?? exercise.number} ${exercise.title}`;
+const label = (exercise) =>
+  `${exercise.paperNumber ? "原卷 " : ""}${displayNumber(exercise)} ${exercise.title}`;
 
 function xhtml(pageTitle, content) {
   return `${xml}
@@ -47,11 +48,11 @@ function chapter(part, otherPart, exercise) {
   const source = [exercise.assignment, exercise.reference].filter(Boolean).join(" · ");
   const sectionText = part.sections.map((section) => `<section>
   <h2>${section}</h2>
-  ${markdown.render(exercise.sections[section], exercise).trim()}
+  ${section === "数学依据" ? exercise.foundations : markdown.render(exercise.sections[section], exercise).trim()}
 </section>`).join("\n");
   const related = part === parts[0] ? "查阅本题的数学依据" : "返回本题与解答";
   const topic = exercise.topic
-    ? `<p class="metadata"><strong>考点</strong> ${markdown.renderInline(exercise.topic, exercise)}</p>\n`
+    ? `<p class="metadata"><strong>${exercise.paperNumber ? "本次对应" : "考点"}</strong> ${markdown.renderInline(exercise.topic, exercise)}</p>\n`
     : "";
 
   return xhtml(label(exercise), `<article>
@@ -97,8 +98,9 @@ const pages = [
     content: xhtml(title, `<section class="title-page" epub:type="titlepage">
   <p class="subtitle">习题复习册</p>
   <h1>${bookTitle}</h1>
-  <p>12 个重点作业单元 · 4 项考点补练</p>
-  <ul>${parts.map((part) => `<li><a href="${part.id}.xhtml">${part.title}</a></li>`).join("\n")}</ul>
+  <p>${groups.map((group) => `${group.name} ${exercises.filter((item) => item.group === group).length}`).join(" · ")}</p>
+  <ul><li><a href="review.xhtml">按题号复习</a></li>
+  ${parts.map((part) => `<li><a href="${part.id}.xhtml">${part.title}</a></li>`).join("\n")}</ul>
 </section>`),
   },
   {
@@ -106,10 +108,21 @@ const pages = [
     href: "nav.xhtml",
     content: xhtml("目录", `<nav epub:type="toc" id="toc">
   <h1>目录</h1>
-  <ol>${parts.map((part) =>
+  <ol><li><a href="review.xhtml">按题号复习</a></li>
+  ${parts.map((part) =>
     `<li><a href="${part.id}.xhtml">${part.title}</a>${exerciseList(part, exercises)}</li>`,
   ).join("\n")}</ol>
 </nav>`),
+  },
+  {
+    id: "review",
+    href: "review.xhtml",
+    content: xhtml("按题号复习", `<h1>按题号复习</h1>
+${renderReview(
+    escape,
+    (unit) => `exercises-${unit}.xhtml`,
+    (key) => `foundations-${key.split("-")[0]}.xhtml#theory-${key}`,
+  )}`),
   },
   ...parts.flatMap((part, index) => [
     {

@@ -55,7 +55,7 @@ $\ell^p$ 由满足 $\sum_{k=1}^{\infty}|x_k|^p<\infty$ 的实或复数序列 $x=
 
 ### 4. **柯西–施瓦茨不等式**（讲义引理 7.3.1，p.137）
 
-在内积空间中，任意 $u,v$ 满足 $|\langle u,v\rangle|\le \sqrt{\langle u,u\rangle}\sqrt{\langle v,v\rangle}$。本题应用于有限维的非负数列 $(|x_k|)_{k=1}^N$ 和 $(|y_k|)_{k=1}^N$。
+在内积空间中，任意 $u,v$ 满足 $|\langle u,v\rangle|\le \sqrt{\langle u,u\rangle}\sqrt{\langle v,v\rangle}$，等号成立当且仅当 $u,v$ 线性相关（包括其中一个为零的情形）。本题应用于有限维的非负数列 $(|x_k|)_{k=1}^N$ 和 $(|y_k|)_{k=1}^N$。
 
 ### 5. **内积诱导范数与平行四边形法则**（讲义定理 7.3.2、7.3.4，pp.137–138）
 
@@ -64,3 +64,16 @@ $\ell^p$ 由满足 $\sum_{k=1}^{\infty}|x_k|^p<\infty$ 的实或复数序列 $x=
 $$
 \|x+y\|^2+\|x-y\|^2=2\|x\|^2+2\|y\|^2.
 $$
+
+从内积得到范数时，正定性来自内积的正定性，绝对齐次性来自 $\langle\lambda x,\lambda x\rangle=|\lambda|^2\langle x,x\rangle$。证明三角不等式时先展开平方，再用柯西–施瓦茨不等式。
+
+$$
+\begin{aligned}
+\|x+y\|^2
+&=\|x\|^2+2\operatorname{Re}\langle x,y\rangle+\|y\|^2\\
+&\le\|x\|^2+2\|x\|\|y\|+\|y\|^2\\
+&=(\|x\|+\|y\|)^2 .
+\end{aligned}
+$$
+
+两边非负，开平方即可。反过来检验给定的范数时，平行四边形法则须对所有向量对成立，一对反例就能排除内积诱导的可能。

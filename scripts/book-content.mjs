@@ -1,13 +1,37 @@
 import { readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
+import review from "../content/review.json" with { type: "json" };
 
 export const bookTitle = "近代数学基础";
 export const groups = [
   { id: "homework", name: "作业重点" },
   { id: "practice", name: "考点补练" },
+  { id: "past", name: "往年原题" },
 ];
 
 const labels = ["题目", "解答", "数学依据"];
+
+export function displayNumber(exercise) {
+  return exercise.assignment ?? exercise.paperNumber ?? exercise.number;
+}
+
+export function renderReview(escape, exerciseHref, theoryHref) {
+  const links = (items, href) => Object.entries(items).map(([label, key]) =>
+    `<a href="${escape(href(key))}">${escape(label)}</a>`,
+  ).join(" ");
+
+  return `<p class="review-intro">本次闭卷共 6 题，第 2–6 题以证明为主，也有计算。下列练习按课堂记录选配，原卷题号和分值沿用 2025—2026 学年第 1 学期试卷。</p>
+  <ol class="review-list">
+    ${review.map((item, index) => `<li>
+      <h3><span>第 ${index + 1} 题</span> ${escape(item.title)}</h3>
+      <p>${escape(item.scope)}</p>
+      <dl>
+        <dt>练习</dt><dd>${links(item.practice, exerciseHref)}</dd>
+        <dt>依据</dt><dd>${links(item.theory, theoryHref)}</dd>
+      </dl>
+    </li>`).join("\n")}
+  </ol>`;
+}
 
 async function readExercise(input, filename, markdown) {
   const source = (await readFile(join(input, filename), "utf8"))
@@ -46,12 +70,16 @@ async function readExercise(input, filename, markdown) {
   const reference = readField("来源");
   if (!reference) throw new Error(`${filename} 缺少“来源”一行。`);
   const number = filename.slice(0, 2);
+  const assignment = readField("作业编号");
+  const paperNumber = readField("原卷题号");
+  const group = paperNumber ? groups[2] : assignment ? groups[0] : groups[1];
   return {
     filename,
     number,
-    group: Number(number) <= 12 ? groups[0] : groups[1],
+    group,
     title: tokens[titleAt + 1].content,
-    assignment: readField("作业编号") || undefined,
+    assignment,
+    paperNumber,
     reference,
     topic: readField("考点"),
     sections,
@@ -60,12 +88,37 @@ async function readExercise(input, filename, markdown) {
 
 export async function readExercises(input, markdown) {
   const files = (await readdir(input)).filter((file) => /^\d{2}-.+\.md$/u.test(file)).sort();
-  const expected = Array.from({ length: 16 }, (unused, index) =>
-    String(index + 1).padStart(2, "0"),
-  ).join();
-  if (files.map((file) => file.slice(0, 2)).join() !== expected) {
-    throw new Error("请在 content/ 中为 01 至 16 每题各放一份 Markdown 文件。");
+  if (files.some((file, index) => Number(file.slice(0, 2)) !== index + 1)) {
+    throw new Error("content/ 中的单元须从 01 开始连续编号，且每个编号只能出现一次。");
   }
 
-  return Promise.all(files.map((file) => readExercise(input, file, markdown)));
+  const exercises = await Promise.all(files.map((file) => readExercise(input, file, markdown)));
+  const past = exercises.filter((exercise) => exercise.paperNumber);
+  if (past.map((exercise) => exercise.paperNumber).join() !== "1,2,3,4,5,6,7") {
+    throw new Error("往年原题须按原卷第 1 至 7 题排列。");
+  }
+
+  // Use the same subsection anchors for the web book and the EPUB.
+  const units = new Set(exercises.map((exercise) => exercise.number));
+  const subsections = new Set();
+  for (const exercise of exercises) {
+    const tokens = markdown.parse(exercise.sections["数学依据"], exercise);
+    let count = 0;
+    for (const token of tokens) {
+      if (token.type !== "heading_open" || token.tag !== "h3") continue;
+      const key = `${exercise.number}-${++count}`;
+      subsections.add(key);
+      token.attrSet("id", `theory-${key}`);
+    }
+    exercise.foundations = markdown.renderer.render(tokens, markdown.options, exercise);
+  }
+  for (const item of review) {
+    for (const key of Object.values(item.practice)) {
+      if (!units.has(key)) throw new Error(`复习目录「${item.title}」缺少单元 ${key}。`);
+    }
+    for (const key of Object.values(item.theory)) {
+      if (!subsections.has(key)) throw new Error(`复习目录「${item.title}」缺少数学依据 ${key}。`);
+    }
+  }
+  return exercises;
 }

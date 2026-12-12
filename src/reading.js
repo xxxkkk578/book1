@@ -10,6 +10,21 @@ if (exerciseMenu) {
 function revealSection() {
   const section = document.getElementById(location.hash.slice(1));
   if (section instanceof HTMLDetailsElement) section.open = true;
+
+  // A link from the exam guide can target a single definition inside a chapter.
+  if (!exerciseMenu) return;
+  const chapter = section?.closest(".foundation-section");
+  const previous = exerciseMenu.querySelector('[aria-current="location"]');
+  previous?.removeAttribute("aria-current");
+  if (chapter) {
+    const link = exerciseMenu.querySelector(`a[href="#${chapter.id}"]`);
+    link?.setAttribute("aria-current", "location");
+  }
+  const current = exerciseMenu.querySelector("[aria-current]");
+  const sidebar = exerciseMenu.closest(".exercise-sidebar");
+  if (current && sidebar.scrollHeight > sidebar.clientHeight) {
+    sidebar.scrollTop = current.offsetTop - sidebar.clientHeight / 2;
+  }
 }
 
 revealSection();

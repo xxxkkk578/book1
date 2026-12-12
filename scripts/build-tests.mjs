@@ -14,7 +14,7 @@ const modes = [
   },
   {
     id: "c", label: "C", action: "查看原题",
-    note: "每题先列结论，再列条件。每组题后附完整的数学依据和出处。",
+    note: "每题先列条件，再列结论。每组题后附完整的数学依据和出处。",
   },
 ];
 
@@ -60,7 +60,7 @@ function directory(chapters) {
     <header>
       <p class="eyebrow">测试题 · ${chapters.length} 章 · 每版 ${total} 题</p>
       <h1>数学依据填空题</h1>
-      <p>A 版给条件，填结论。B 版给结论，填条件。C 版按相同题号列出结论、条件和完整的数学依据。</p>
+      <p>A 版给条件，填结论。B 版给结论，填条件。C 版按相同题号列出条件、结论和完整的数学依据。</p>
     </header>
     <ol class="test-chapters">
       ${chapters.map((c) => `<li id="${c.summary.group.id}">
@@ -120,7 +120,7 @@ function questionCard(q, mode, summary, escape) {
   const source = `../exercises/${summary.number}.html#${concept.id}`;
   const body = mode.blank
     ? fillIn(q, mode, `<a href="${source}">回看 ${summary.code} · ${escape(concept.title)} →</a>`)
-    : `${renderStatement(q, { conclusionFirst: true })}
+    : `${renderStatement(q)}
     <div class="reference-links">
       <a href="#${concept.id}">完整依据 ↓</a>
       <a href="${source}">回看章末 ${summary.code}<span> · ${escape(concept.title)}</span> →</a>
@@ -190,7 +190,7 @@ export async function buildTests(input, output, summaries, markdown, page) {
   await mkdir(dir, { recursive: true });
   const write = (file, title, content) => writeFile(join(dir, file), page({
     title: `${title} · ${bookTitle}`, prefix: "../", tests: true, math: true,
-    description: `${title}。按题号练习补全定义、公理和定理，或查看原题的结论、条件和完整数学依据。`,
+    description: `${title}。按题号练习补全定义、公理和定理，或查看原题的条件、结论和完整数学依据。`,
     content,
   }));
   await Promise.all([

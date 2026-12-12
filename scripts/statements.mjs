@@ -1,10 +1,9 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-export function renderStatement(pair, { conclusionFirst = false } = {}) {
-  const condition = `<div class="test-row"><span>条件</span><p>${pair.条件}</p></div>`;
-  const conclusion = `<div class="test-row result"><span>结论</span><p>${pair.结论}</p></div>`;
-  return (conclusionFirst ? [conclusion, condition] : [condition, conclusion]).join("\n    ");
+export function renderStatement(pair) {
+  return `<div class="test-row"><span>条件</span><p>${pair.条件}</p></div>
+    <div class="test-row result"><span>结论</span><p>${pair.结论}</p></div>`;
 }
 
 export async function readStatements(input, exercises, markdown) {

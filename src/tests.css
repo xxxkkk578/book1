@@ -164,7 +164,16 @@
 .basis-heading { margin: 0 0 .35rem; color: var(--accent); font-size: .85rem; font-weight: 700; }
 .test-basis h2, .test-basis h3 { margin: 0 0 .85rem; font-size: 1.3rem; color: var(--ink); }
 .test-basis .uses { font-size: .88rem; }
-.reference-index .test-item, .reference-index .test-basis { scroll-margin-top: 1rem; }
+.summary-links {
+  display: flex;
+  align-items: baseline;
+  gap: .35rem 1.5rem;
+  flex-wrap: wrap;
+  color: var(--quiet);
+  font-size: .92rem;
+}
+.topic .reference-group:target > .test-item:first-child { box-shadow: inset 3px 0 var(--accent); }
+.topic .test-basis .uses + .uses { padding-top: .65rem; border-top: 1px solid var(--line); }
 
 @media (max-width: 61rem) {
   .mode-prompt, .reference-links a span { display: none; }
@@ -185,10 +194,15 @@
   .test-item { --pad: .95rem; padding-top: 1rem; scroll-margin-top: 6.2rem; }
   .answer-body a, .reference-links { margin-left: 2.85rem; }
   .reference-group .test-basis { scroll-margin-top: 6.2rem; }
+  .topic .reference-links { column-gap: .9rem; margin-left: 0; }
 }
+/* The book pages have no sticky test toolbar above the cards. */
+.topic .reference-group, .exercise .test-item, .exercise .test-basis { scroll-margin-top: 1rem; }
+
 @media print {
   .test-toolbar { position: static; }
   .test-actions a:not([aria-current]), .test-answer summary, .tally, .reference-links, .test-basis .uses { display: none; }
   .test-item { break-inside: avoid; }
+  .topic .test-basis .uses + .uses { display: flex; }
   .blank textarea::placeholder { color: transparent; }
 }

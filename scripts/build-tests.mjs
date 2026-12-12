@@ -131,26 +131,33 @@ function questionCard({ n, context }, body, prefix = "") {
   </article>`;
 }
 
-// The chapter page and the book-wide index render the same C cards and notes.
-// On the index each chapter needs its own fragment namespace.
-export function referenceGroup({ concept, items, summary }, escape, { onIndex = false } = {}) {
+// The C page, chapter summary and index share the cards and lecture text.
+export function referenceGroup({ concept, items, summary, number }, escape, { view = "test", exercises = "" } = {}) {
+  const onIndex = view === "index";
+  const onSummary = view === "summary";
   const prefix = onIndex ? `${summary.group.id}-` : "";
   const source = `${onIndex ? "" : "../"}exercises/${summary.number}.html#${concept.id}`;
   const title = escape(concept.title);
-  const heading = onIndex ? "h3" : "h2";
+  const heading = view === "test" ? "h2" : "h3";
+  // Existing links to a concept should land on the cards, before the long explanation.
+  const basisId = onSummary ? `basis-${concept.id}` : prefix + concept.id;
+  const related = (n) => onSummary
+    ? `<a href="../tests/${number}-a.html#q-${n}">A 填结论</a>
+      <a href="../tests/${number}-b.html#q-${n}">B 填条件</a>`
+    : `<a href="${source}">回看章末 ${summary.code}<span> · ${title}</span> →</a>`;
   const card = (q) => questionCard(q, `<div class="test-row"><span>条件</span><p>${q.条件}</p></div>
     <div class="test-row result"><span>结论</span><p>${q.结论}</p></div>
     <div class="reference-links">
-      <a href="#${prefix}${concept.id}">完整依据 ↓</a>
-      <a href="${source}">回看章末 ${summary.code}<span> · ${title}</span> →</a>
+      <a href="#${basisId}">完整依据 ↓</a>
+      ${related(q.n)}
     </div>`, prefix);
-  return `<div class="reference-group">
+  return `<div class="reference-group"${onSummary ? ` id="${concept.id}"` : ""}>
     ${items.map(card).join("\n")}
-    <section class="concept test-basis" id="${prefix}${concept.id}">
+    <section class="concept test-basis" id="${basisId}">
       <p class="basis-heading">数学依据</p>
       <${heading}>${title}</${heading}>
       <div class="prose">${concept.html}</div>
-      <p class="uses">返回原题 ${items.map(({ n }) => `<a href="#${prefix}q-${n}">第 ${n} 题 ↑</a>`).join(" ")}</p>
+      <p class="uses">返回原题 ${items.map(({ n }) => `<a href="#${prefix}q-${n}">第 ${n} 题 ↑</a>`).join(" ")}</p>${exercises ? `\n      ${exercises}` : ""}
     </section>
   </div>`;
 }

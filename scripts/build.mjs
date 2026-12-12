@@ -35,7 +35,7 @@ const foundationId = (exercise) => `exercise-${exercise.number}`;
 const numberedTitle = (exercise) =>
   `<span class="section-code">${displayNumber(exercise)}</span> ${titleOf(exercise)}`;
 
-function page({ title, description, prefix, math = false, foundations = false, tests = false, content }) {
+function page({ title, description, prefix, math = false, foundations = false, tests = false, cards = false, content }) {
   const home = `${prefix}index.html`;
   return `<!doctype html>
 <html lang="zh-CN">
@@ -46,7 +46,7 @@ function page({ title, description, prefix, math = false, foundations = false, t
   <meta name="description" content="${escape(description)}">
   <title>${escape(title)}</title>
   ${math ? `<link rel="stylesheet" href="${prefix}assets/katex/katex.min.css">` : ""}
-  <link rel="stylesheet" href="${prefix}assets/book.css">${tests || foundations ? `
+  <link rel="stylesheet" href="${prefix}assets/book.css">${tests || foundations || cards ? `
   <link rel="stylesheet" href="${prefix}assets/tests.css">` : ""}${tests ? `
   <script defer src="${prefix}assets/tests.js"></script>` : ""}
   ${math ? `<script defer src="${prefix}assets/reading.js"></script>` : ""}
@@ -203,24 +203,35 @@ function exerciseBody(exercise, summary) {
         </a>`}`;
 }
 
-function readingPage({ entries, summaries }, entry, index) {
+function chapterSummary(chapter) {
+  const { summary, number, questions, groups } = chapter;
+  const byConcept = new Map(groups.map((group) => [group.concept, group]));
+  return `<header class="exercise-head">
+          <h1 id="exercise-title">${numberedTitle(summary)}</h1>
+          <div class="summary-links">
+            <span>${groups.length} 个知识点 · ${questions.length} 张卡片</span>
+            <a class="text-link" href="../tests/${number}-a.html">练习本章填空题 →</a>
+          </div>
+        </header>
+        ${renderSummary(summary, escape, (unit) => `${unit}.html`, (item, exercises) =>
+          referenceGroup(byConcept.get(item), escape, { view: "summary", exercises }))}`;
+}
+
+function readingPage({ entries, summaries }, entry, index, chapters) {
   const pagerLinks = [
     pagerLink(entries[index - 1], "← 上一节"),
     pagerLink(entries[index + 1], "下一节 →"),
   ].filter(Boolean).join("\n        ");
   const pageTitle = `${displayNumber(entry)} ${entry.title}`;
   const body = entry.topics
-    ? `<header class="exercise-head">
-          <h1 id="exercise-title">${numberedTitle(entry)}</h1>
-          <a class="text-link" href="../tests/${entry.code.split(".")[0]}-a.html">练习本章填空题 →</a>
-        </header>
-        ${renderSummary(entry, escape, (unit) => `${unit}.html`)}`
+    ? chapterSummary(chapters.find((chapter) => chapter.summary === entry))
     : exerciseBody(entry, summaries.find((summary) => summary.group === entry.group));
   return page({
     title: `${pageTitle} · ${bookTitle}`,
     description: `${entry.group.name} · ${pageTitle}。${entry.topics ? "定义、公理、定理及对应练习。" : "含题目、解答和数学依据。"}`,
     prefix: "../",
     math: true,
+    cards: Boolean(entry.topics),
     content: `<div class="frame reading-layout">
     ${sidebar(entries, { current: entry })}
     <main class="exercise" id="main">
@@ -303,7 +314,7 @@ function foundationsPage({ exercises, entries }, chapters) {
         <summary><span class="toggle-mark" aria-hidden="true"></span>按知识点查找（${groups.length}）</summary>
         <nav class="concept-links" aria-label="第 ${number} 章知识点">${groups.map((g) => cardLink(g, summary.group)).join("\n")}</nav>
       </details>
-      ${groups.map((g) => (guides.get(g) ?? "") + referenceGroup(g, escape, { onIndex: true })).join("\n")}
+      ${groups.map((g) => (guides.get(g) ?? "") + referenceGroup(g, escape, { view: "index" })).join("\n")}
       <a class="text-link" href="#main">↑ 返回章节目录</a>
     </section>`;
   }).join("\n");
@@ -357,7 +368,7 @@ export async function buildBook(input, output) {
   const index = indexPage(book);
   const chapters = await readTestChapters(input, book.summaries, markdown);
   const foundations = foundationsPage(book, chapters);
-  const pages = book.entries.map((entry, index) => readingPage(book, entry, index));
+  const pages = book.entries.map((entry, index) => readingPage(book, entry, index, chapters));
   const exerciseDir = join(output, "exercises");
   await mkdir(exerciseDir, { recursive: true });
   await Promise.all([

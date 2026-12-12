@@ -223,19 +223,24 @@ export async function readBook(input, markdown) {
   return { exercises, summaries, entries };
 }
 
-export function renderSummary(summary, escape, href) {
+export function renderSummary(summary, escape, href, renderCards) {
+  const renderItem = (item) => {
+    const exercises = `<p class="uses">对应练习 ${item.exercises.map((exercise) =>
+      `<a href="${href(exercise.number)}" title="${escape(exercise.title)}">${exercise.code}${exercise.paperNumber ? ` · 原卷 ${exercise.paperNumber}` : ""}</a>`,
+    ).join(" ")}</p>`;
+    if (renderCards) return renderCards(item, exercises);
+    return `<section class="concept" id="${item.id}">
+      <h3>${escape(item.title)}</h3>
+      <div class="prose">${item.html}</div>
+      ${exercises}
+    </section>`;
+  };
   return `<nav class="topic-nav" aria-label="本节主题">
     <ol>${summary.topics.map(({ id, title }) =>
       `<li><a href="#${id}">${escape(title)}</a></li>`).join("\n")}</ol>
   </nav>
   ${summary.topics.map((topic, index) => `<section class="topic" id="${topic.id}">
     <h2><span>${index + 1}</span> ${escape(topic.title)}</h2>
-    ${topic.items.map((item) => `<section class="concept" id="${item.id}">
-      <h3>${escape(item.title)}</h3>
-      <div class="prose">${item.html}</div>
-      <p class="uses">对应练习 ${item.exercises.map((exercise) =>
-        `<a href="${href(exercise.number)}" title="${escape(exercise.title)}">${exercise.code}${exercise.paperNumber ? ` · 原卷 ${exercise.paperNumber}` : ""}</a>`,
-      ).join(" ")}</p>
-    </section>`).join("\n")}
+    ${topic.items.map(renderItem).join("\n")}
   </section>`).join("\n")}`;
 }

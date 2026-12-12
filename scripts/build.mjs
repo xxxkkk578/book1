@@ -5,6 +5,7 @@ import { tex } from "@mdit/plugin-tex";
 import katex from "katex";
 import MarkdownIt from "markdown-it";
 import { bookTitle, displayNumber, groups, pastPaper, readBook, renderReview, renderSummary } from "./book-content.mjs";
+import { buildTests } from "./build-tests.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const repository = "https://github.com/xxxkkk578/book1";
@@ -34,7 +35,7 @@ const foundationId = (exercise) => `exercise-${exercise.number}`;
 const numberedTitle = (exercise) =>
   `<span class="section-code">${displayNumber(exercise)}</span> ${titleOf(exercise)}`;
 
-function page({ title, description, prefix, math = false, foundations = false, content }) {
+function page({ title, description, prefix, math = false, foundations = false, tests = false, content }) {
   const home = `${prefix}index.html`;
   return `<!doctype html>
 <html lang="zh-CN">
@@ -45,7 +46,9 @@ function page({ title, description, prefix, math = false, foundations = false, c
   <meta name="description" content="${escape(description)}">
   <title>${escape(title)}</title>
   ${math ? `<link rel="stylesheet" href="${prefix}assets/katex/katex.min.css">` : ""}
-  <link rel="stylesheet" href="${prefix}assets/book.css">
+  <link rel="stylesheet" href="${prefix}assets/book.css">${tests ? `
+  <link rel="stylesheet" href="${prefix}assets/tests.css">
+  <script defer src="${prefix}assets/tests.js"></script>` : ""}
   ${math ? `<script defer src="${prefix}assets/reading.js"></script>` : ""}
 </head>
 <body>
@@ -57,6 +60,7 @@ function page({ title, description, prefix, math = false, foundations = false, c
         <a href="${home}#review">按题号复习</a>
         <a href="${home}#past">往年原题</a>
         <a href="${prefix}foundations.html"${foundations ? ' aria-current="page"' : ""}>数学依据</a>
+        <a href="${prefix}tests/index.html"${tests ? ' aria-current="page"' : ""}>测试题</a>
       </nav>
     </div>
   </header>
@@ -108,6 +112,7 @@ function indexPage({ exercises, summaries }) {
         <div class="hero-actions">
           <a class="button" href="#review">按题号复习 <span aria-hidden="true">↓</span></a>
           <a class="text-link" href="exercises/${exercises[0].number}.html">从第一节开始 <span aria-hidden="true">→</span></a>
+          <a class="text-link" href="tests/index.html">数学依据填空题 <span aria-hidden="true">→</span></a>
         </div>
       </div>
       <div class="hero-plate" aria-hidden="true">
@@ -205,7 +210,10 @@ function readingPage({ entries, summaries }, entry, index) {
   ].filter(Boolean).join("\n        ");
   const pageTitle = `${displayNumber(entry)} ${entry.title}`;
   const body = entry.topics
-    ? `<header class="exercise-head"><h1 id="exercise-title">${numberedTitle(entry)}</h1></header>
+    ? `<header class="exercise-head">
+          <h1 id="exercise-title">${numberedTitle(entry)}</h1>
+          <a class="text-link" href="../tests/${entry.code.split(".")[0]}-a.html">练习本章填空题 →</a>
+        </header>
         ${renderSummary(entry, escape, (unit) => `${unit}.html`)}`
     : exerciseBody(entry, summaries.find((summary) => summary.group === entry.group));
   return page({
@@ -284,6 +292,8 @@ async function copyAssets(output) {
     copyFile(join(dependency, "LICENSE"), join(math, "LICENSE")),
     copyFile(join(root, "src", "book.css"), join(assets, "book.css")),
     copyFile(join(root, "src", "reading.js"), join(assets, "reading.js")),
+    copyFile(join(root, "src", "tests.css"), join(assets, "tests.css")),
+    copyFile(join(root, "src", "tests.js"), join(assets, "tests.js")),
   ]);
 }
 
@@ -296,6 +306,7 @@ export async function buildBook(input, output) {
   await mkdir(exerciseDir, { recursive: true });
   await Promise.all([
     copyAssets(output),
+    buildTests(input, output, book.summaries, markdown, page),
     writeFile(join(output, ".nojekyll"), ""),
     writeFile(join(output, "index.html"), index),
     writeFile(join(output, "foundations.html"), foundations),

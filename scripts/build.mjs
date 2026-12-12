@@ -195,7 +195,7 @@ function exerciseBody(exercise, summary) {
         ${summary ? `<section class="reading-section exercise-theory" id="foundations">
           <div class="foundation-heading">
             <h2 class="section-name"><a href="${summary.number}.html"><span class="section-code">${summary.code}</span> ${summary.title} →</a></h2>
-            <a class="foundation-backlink" href="${detailed}">查看本题的结论与条件</a>
+            <a class="foundation-backlink" href="${detailed}">查看本题的条件与结论</a>
           </div>
           <div class="concept-links">${concepts.map(({ id, title }) =>
             `<a href="${summary.number}.html#${id}">${escape(title)}</a>`).join(" ")}</div>
@@ -266,7 +266,7 @@ function foundationsPage({ exercises, entries, summaries }, statements) {
     <main class="exercise" id="main">
       <header class="exercise-head">
         <h1>数学依据</h1>
-        <p>每条依据先列结论，再列适用条件。展开可查看原文与说明。</p>
+        <p>每条依据先列适用条件，再列结论。展开可查看原文与说明。</p>
         <ol class="catalog chapter-links">
           ${summaries.map(({ group }, i) => `<li>
             <a class="catalog-link" href="#${group.id}">

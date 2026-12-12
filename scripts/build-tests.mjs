@@ -120,7 +120,7 @@ function questionCard(q, mode, summary, escape) {
   const source = `../exercises/${summary.number}.html#${concept.id}`;
   const body = mode.blank
     ? fillIn(q, mode, `<a href="${source}">回看 ${summary.code} · ${escape(concept.title)} →</a>`)
-    : `${renderStatement(q)}
+    : `${renderStatement(q, { conclusionFirst: true })}
     <div class="reference-links">
       <a href="#${concept.id}">完整依据 ↓</a>
       <a href="${source}">回看章末 ${summary.code}<span> · ${escape(concept.title)}</span> →</a>

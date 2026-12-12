@@ -1,10 +1,10 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-// The reference sheet and C view share the same visible order and markup.
-export function renderStatement(pair) {
-  return `<div class="test-row result"><span>结论</span><p>${pair.结论}</p></div>
-    <div class="test-row"><span>条件</span><p>${pair.条件}</p></div>`;
+export function renderStatement(pair, { conclusionFirst = false } = {}) {
+  const condition = `<div class="test-row"><span>条件</span><p>${pair.条件}</p></div>`;
+  const conclusion = `<div class="test-row result"><span>结论</span><p>${pair.结论}</p></div>`;
+  return (conclusionFirst ? [conclusion, condition] : [condition, conclusion]).join("\n    ");
 }
 
 export async function readStatements(input, exercises, markdown) {

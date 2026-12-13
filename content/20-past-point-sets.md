@@ -40,25 +40,27 @@ $$
      (0, 1)          ← 越往左越密（逼近 1），越往右越稀
 ```
 
-### 结果总表
+### 结果与五类点集定义总表
 
-| 所求集合 | 结果 |
-| --- | --- |
-| （a）内点集 $A^{\circ}$ | $(0, 1)$ |
-| （b）聚点集 $A'$ | $[0, 1]$ |
-| （c）孤立点集 $A \setminus A'$ | $D = \left\{\dfrac{3}{2}, \dfrac{4}{3}, \ldots, \dfrac{n}{n-1}, \ldots\right\}$ |
-| （d）闭包 $\overline{A}$ | $[0, 1] \cup D$ |
-| （e）边界 $\partial A$ | $\{0, 1\} \cup D$ |
+在实数轴 $(\mathbb{R}, d)$（$d(x, y) = |x - y|$）中，以 $x$ 为心、$r > 0$ 为半径的开球为开区间 $B(x, r) = (x - r, x + r)$。
+
+| 所求点集 | 记号 | 严格定义（充要条件） | 必须 $x \in A$？ | 本题结果 |
+| --- | --- | --- | --- | --- |
+| （a）**内点集（内部）** | $A^{\circ}$ | $\exists\, r > 0,\ B(x, r) \subseteq A$ | 是 | $(0, 1)$ |
+| （b）**聚点集（导集）** | $A'$ | $\forall\, r > 0,\ \bigl(B(x, r) \setminus \{x\}\bigr) \cap A \neq \varnothing$ | 否 | $[0, 1]$ |
+| （c）**孤立点集** | $A \setminus A'$ | $x \in A$ 且 $\exists\, r > 0,\ B(x, r) \cap A = \{x\}$ | 是 | $D$ |
+| （d）**闭包** | $\overline{A}$ | $\forall\, r > 0,\ B(x, r) \cap A \neq \varnothing$（等价于 $A \cup A'$） | 否 | $[0, 1] \cup D$ |
+| （e）**边界点集（边界）** | $\partial A$ | $\forall\, r > 0,\ B(x, r) \cap A \neq \varnothing$ 且 $B(x, r) \cap (\mathbb{R} \setminus A) \neq \varnothing$ | 否 | $\{0, 1\} \cup D$ |
 
 ---
 
 ### （a）内点集 $A^{\circ} = (0, 1)$
 
-内点要求 $x \in A$ 且存在 $r > 0$ 使得开区间 $B(x, r) = (x - r, x + r) \subseteq A$（能被 $A$ 严严实实包住）。
+**定义**：设 $x \in \mathbb{R}$。若存在 $r > 0$ 使得开球 $B(x, r) = (x - r, x + r) \subseteq A$（由此必然有 $x \in A$），则称 $x$ 是 $A$ 的**内点**；$A$ 的全体内点组成的集合称为 $A$ 的**内点集（内部）**，记作 $A^{\circ}$。直观上，内点是能被 $A$ 严严实实包住的点。
 
 - **若 $x \in (0, 1)$**：取 $r = \min\{x, 1 - x\} > 0$，则 $(x - r, x + r) \subseteq (0, 1) \subseteq A$，故 $(0, 1)$ 中每个点都是内点。
 - **若 $x \in D$**：$x$ 左右两侧紧挨着空白空档，无论取多小的 $r > 0$，开区间 $(x - r, x + r)$ 都会包含不在 $A$ 中的实数，故 $D$ 中没有内点。
-- **$x \notin A$**：不满足 $x \in A$，不是内点。
+- **若 $x \notin A$**：不满足 $x \in A$，不是内点。
 
 因此 $A^{\circ} = (0, 1)$。
 
@@ -66,7 +68,7 @@ $$
 
 ### （b）聚点集 $A' = [0, 1]$
 
-聚点要求对任意 $r > 0$，去心开球 $(x - r, x + r) \setminus \{x\}$ 都与 $A$ 相交（等价于存在 $A \setminus \{x\}$ 中的点列趋于 $x$）。将数轴分区检验：
+**定义**：设 $x \in \mathbb{R}$（不要求 $x \in A$）。若对任意 $r > 0$，去心开球 $\bigl(B(x, r) \setminus \{x\}\bigr) \cap A \neq \varnothing$（等价于存在 $A \setminus \{x\}$ 中的点列收敛于 $x$），则称 $x$ 是 $A$ 的**聚点**（极限点）；$A$ 的全体聚点组成的集合称为 $A$ 的**聚点集（导集）**，记作 $A'$。将实数轴分区检验：
 
 1. **$x \in (0, 1)$**：任意小的去心开区间 $(x - r, x + r) \setminus \{x\}$ 都含有 $(0, 1)$ 中异于 $x$ 的点，故都是聚点。
 2. **端点 $x = 0$ 与 $x = 1$**：虽然 $0, 1 \notin A$，但对 $k \ge 2$，点列 $\dfrac{1}{k} \in (0, 1)$ 趋于 $0$，点列 $1 - \dfrac{1}{k} \in (0, 1)$（以及点列 $\dfrac{n}{n-1} \in D$）都趋于 $1$，故 $0$ 和 $1$ 都是聚点。
@@ -83,13 +85,17 @@ $$
 
 ### （c）孤立点集 $D = \left\{\dfrac{3}{2}, \dfrac{4}{3}, \ldots, \dfrac{n}{n-1}, \ldots\right\}$
 
-**公式法**：孤立点即属于 $A$ 但不是聚点的点，直接得 $A \setminus A' = \bigl((0, 1) \cup D\bigr) \setminus [0, 1] = D$。
+**定义**：设 $x \in \mathbb{R}$。若 $x \in A$ 且存在 $r > 0$ 使得 $B(x, r) \cap A = \{x\}$（即存在一个小开区间只框住 $x$ 自己，把 $A$ 中其他点全都挡在外面），则称 $x$ 是 $A$ 的**孤立点**。等价地，孤立点就是属于 $A$ 但不是 $A$ 的聚点的点，故孤立点集为 $A \setminus A'$。
 
-**数轴直观验证**：对 $D$ 中的任意一点 $x_n = \dfrac{n}{n-1}$（$n \ge 3$），它左边最近的邻居是下一项 $x_{n+1} = \dfrac{n+1}{n} > 1$，而右边邻居 $x_{n-1}$（若存在）比左边更远。取 $x_n$ 到左邻点的距离作为半径：
-$$
-r = x_n - x_{n+1} = \frac{n}{n-1} - \frac{n+1}{n} = \frac{1}{n(n-1)} > 0,
-$$
-画出开区间 $B(x_n, r) = (x_n - r, x_n + r)$：
+- **公式法**：由（b）知 $A' = [0, 1]$，直接得
+  $$
+  A \setminus A' = \bigl((0, 1) \cup D\bigr) \setminus [0, 1] = D.
+  $$
+- **按定义在数轴上直接验证**：对 $D$ 中的任意一点 $x_n = \dfrac{n}{n-1}$（$n \ge 3$），它左边最近的邻居是下一项 $x_{n+1} = \dfrac{n+1}{n} > 1$，而右边邻居 $x_{n-1}$（若存在）比左边更远。取 $x_n$ 到左邻点的距离作为半径：
+  $$
+  r = x_n - x_{n+1} = \frac{n}{n-1} - \frac{n+1}{n} = \frac{1}{n(n-1)} > 0,
+  $$
+  画出开区间 $B(x_n, r) = (x_n - r, x_n + r)$：
 
 ```text
       x_{n+1}     x_n         x_{n-1}
@@ -104,7 +110,9 @@ $$
 
 ### （d）闭包 $\overline{A} = [0, 1] \cup D$
 
-几何上，闭包 $\overline{A} = A \cup A'$ 就是**保留 $A$ 原来所有的点，再把能被 $A$ 无限逼近的“空心洞”$0$ 和 $1$ 全部填实**：
+**定义**：设 $x \in \mathbb{R}$（不要求 $x \in A$）。若对任意 $r > 0$，都有 $B(x, r) \cap A \neq \varnothing$（等价于存在 $A$ 中的点列收敛于 $x$；也等价于包含 $A$ 的最小闭集），则称 $x$ 属于 $A$ 的**闭包**，记作 $\overline{A}$。注意它与聚点的唯一区别是**不抠掉 $x$ 自己**（交点允许就是 $x$ 本身），因此有换算公式 $\overline{A} = A \cup A'$。
+
+几何上，闭包就是**保留 $A$ 原来所有的点，再把能被 $A$ 无限逼近的“空心洞”$0$ 和 $1$ 全部填实**：
 
 ```text
   0           1   ... 6/5  5/4   4/3      3/2
@@ -121,6 +129,12 @@ $$
 
 ### （e）边界 $\partial A = \{0, 1\} \cup D$
 
+**定义**：设 $x \in \mathbb{R}$（不要求 $x \in A$）。若对任意 $r > 0$，开球 $B(x, r)$ 既与 $A$ 相交又与 $A$ 的补集 $\mathbb{R} \setminus A$ 相交，即
+$$
+B(x, r) \cap A \neq \varnothing \quad \text{且} \quad B(x, r) \cap (\mathbb{R} \setminus A) \neq \varnothing,
+$$
+则称 $x$ 是 $A$ 的**边界点**；$A$ 的全体边界点组成的集合称为 $A$ 的**边界**，记作 $\partial A$。它等价于 $\partial A = \overline{A} \cap \overline{\mathbb{R} \setminus A} = \overline{A} \setminus A^{\circ}$。
+
 利用公式 $\partial A = \overline{A} \setminus A^{\circ}$，直观上就是**从闭包里挖掉“内部肉”$A^{\circ} = (0, 1)$，剩下的“外壳”全是边界**：
 
 ```text
@@ -136,7 +150,7 @@ $$
 \partial A = \overline{A} \setminus A^{\circ} = \bigl([0, 1] \cup D\bigr) \setminus (0, 1) = \{0, 1\} \cup D.
 $$
 
-（$D$ 中的每个孤立点本身属于 $A$，但任意小的开球里都含有它附近不属于 $A$ 的实数，因此所有孤立点必定全在边界中。）
+（对照定义也可以直接看出：$D$ 中的每个孤立点本身属于 $A$，但任意小的开球里都含有它附近不属于 $A$ 的实数，因此所有孤立点必定全在边界中。）
 
 ## 数学依据
 

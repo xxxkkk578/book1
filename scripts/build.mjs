@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { tex } from "@mdit/plugin-tex";
 import katex from "katex";
 import MarkdownIt from "markdown-it";
-import { bookTitle, displayNumber, groups, pastPaper, readBook, renderReview, renderSummary } from "./book-content.mjs";
+import { bookTitle, displayNumber, groups, readBook, renderReview, renderSummary } from "./book-content.mjs";
 import { buildTests, readTestChapters, referenceGroup } from "./build-tests.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -74,14 +74,24 @@ function page({ title, description, prefix, math = false, past = false, foundati
 `;
 }
 
+const examOrderPast = (exercises) => exercises.filter((exercise) => exercise.paperNumber);
+const examLabel = (exercise) => {
+  const match = exercise.group.id.match(/^chapter-(\d+)$/);
+  return match ? match[1] : "附录";
+};
+const examTitleLabel = (exercise) => {
+  const label = examLabel(exercise);
+  return label === "附录" ? "选读附录" : `本次第 ${label} 题`;
+};
+
 function paperCatalog(entries, hrefFor) {
   return `<ol class="catalog">
       ${entries.map((exercise) => `<li${exercise.group.id === "appendix" ? ' id="appendix"' : ""}>
         <a class="catalog-link" href="${hrefFor(exercise)}">
-          <span class="number">${escape(exercise.paperNumber)}</span>
+          <span class="number">${escape(examLabel(exercise))}</span>
           <span class="catalog-text">
             <strong>${titleOf(exercise)}</strong>
-            <small>${inline(exercise, exercise.topic)}</small>
+            <small>原卷第 ${escape(exercise.paperNumber)} 题 · ${inline(exercise, exercise.topic)}</small>
           </span>
           <span class="arrow" aria-hidden="true">↗</span>
         </a>
@@ -90,13 +100,13 @@ function paperCatalog(entries, hrefFor) {
 }
 
 function paperIndex(exercises) {
-  const entries = pastPaper(exercises);
+  const entries = examOrderPast(exercises);
   return `<section class="directory directory-past" id="past" aria-labelledby="past-title">
     <div class="directory-heading">
       <h2 id="past-title">往年原题</h2>
       <span>${entries.length} 道题 · 共 100 分</span>
     </div>
-    <p class="paper-note">2025—2026 学年第 1 学期 · 按原卷题号查阅</p>
+    <p class="paper-note">2025—2026 学年第 1 学期 · 按本次考试对应顺序排列</p>
     ${paperCatalog(entries, (exercise) => `past/${exercise.paperNumber}.html`)}
   </section>`;
 }
@@ -173,11 +183,11 @@ function pastSidebar(pastEntries, { current } = {}) {
       <summary>浏览往年原题</summary>
       <nav aria-label="往年原题目录">
         <div class="side-group">
-          <p><a href="index.html"${!current ? ' aria-current="page"' : ""}>往年原题 · 原卷目录</a></p>
+          <p><a href="index.html"${!current ? ' aria-current="page"' : ""}>往年原题 · 按本次考题顺序</a></p>
           <ol>
             ${pastEntries.map((entry) => `<li>
               <a href="${entry.paperNumber}.html"${entry === current ? ' aria-current="page"' : ""}>
-                <span class="number">${escape(entry.paperNumber)}</span><span>${titleOf(entry)}</span>
+                <span class="number">${escape(examLabel(entry))}</span><span>${titleOf(entry)}<small class="past-badge">原卷第 ${escape(entry.paperNumber)} 题</small></span>
               </a>
             </li>`).join("\n")}
           </ol>
@@ -196,7 +206,7 @@ function pagerLink(exercise, direction) {
 
 function pastPagerLink(exercise, direction) {
   return exercise ? `<a class="pager-link" href="${exercise.paperNumber}.html">
-    <span class="pager-label">${direction} · 第 ${escape(exercise.paperNumber)} 题</span>
+    <span class="pager-label">${direction} · ${escape(examTitleLabel(exercise))}（原卷 ${escape(exercise.paperNumber)}）</span>
     <span>${titleOf(exercise)}</span>
   </a>` : "";
 }
@@ -209,7 +219,7 @@ function exerciseBody(exercise, summary, { isPast = false } = {}) {
   const summaryHref = summary ? `${isPast ? "../exercises/" : ""}${summary.number}.html` : "";
   const concepts = summary?.topics.flatMap(({ items }) => items.filter((item) => item.exercises.includes(exercise)));
   const heading = isPast
-    ? `<span class="section-code">第 ${escape(exercise.paperNumber)} 题</span> ${titleOf(exercise)}`
+    ? `<span class="section-code">${escape(examTitleLabel(exercise))}</span> ${titleOf(exercise)}`
     : numberedTitle(exercise);
   return `<header class="exercise-head">
           <h1 id="exercise-title">${heading}</h1>
@@ -289,7 +299,7 @@ function readingPage({ entries, summaries }, entry, index, chapters) {
 function pastIndexPage(pastEntries) {
   return page({
     title: `往年原题 · ${bookTitle}`,
-    description: "2025—2026 学年第 1 学期期末试卷往年原题共 7 道，按原卷题号单独查阅与自测。",
+    description: "2025—2026 学年第 1 学期期末试卷往年原题共 7 道，按本次考试对应顺序排列查阅与自测。",
     prefix: "../",
     math: true,
     past: true,
@@ -303,9 +313,9 @@ function pastIndexPage(pastEntries) {
       </nav>
       <header class="exercise-head">
         <h1 id="exercise-title">往年原题</h1>
-        <p class="paper-note">2025—2026 学年第 1 学期期末试卷 · 共 ${pastEntries.length} 道题 · 共 100 分</p>
+        <p class="paper-note">2025—2026 学年第 1 学期期末试卷 · 按本次考试对应顺序排列 · 共 ${pastEntries.length} 道题（100 分）</p>
         <div class="hero-actions">
-          <a class="button" href="${pastEntries[0].paperNumber}.html">从第 ${escape(pastEntries[0].paperNumber)} 题开始 <span aria-hidden="true">→</span></a>
+          <a class="button" href="${pastEntries[0].paperNumber}.html">从第 1 题开始 <span aria-hidden="true">→</span></a>
         </div>
       </header>
       ${paperCatalog(pastEntries, (exercise) => `${exercise.paperNumber}.html`)}
@@ -319,11 +329,11 @@ function pastReadingPage({ summaries }, pastEntries, entry, index) {
     pastPagerLink(pastEntries[index - 1], "← 上一题"),
     pastPagerLink(pastEntries[index + 1], "下一题 →"),
   ].filter(Boolean).join("\n        ");
-  const pageTitle = `第 ${entry.paperNumber} 题 ${entry.title}`;
+  const pageTitle = `${examTitleLabel(entry)} ${entry.title}`;
   const body = exerciseBody(entry, summaries.find((summary) => summary.group === entry.group), { isPast: true });
   return page({
     title: `${pageTitle} · 往年原题 · ${bookTitle}`,
-    description: `往年原题 · ${pageTitle}。含题目、解答和数学依据。`,
+    description: `往年原题 · ${pageTitle}（原卷第 ${entry.paperNumber} 题）。含题目、解答和数学依据。`,
     prefix: "../",
     math: true,
     past: true,
@@ -460,7 +470,7 @@ async function copyAssets(output) {
 
 export async function buildBook(input, output) {
   const book = await readBook(input, markdown);
-  const pastEntries = pastPaper(book.exercises);
+  const pastEntries = examOrderPast(book.exercises);
   const index = indexPage(book);
   const chapters = await readTestChapters(input, book.summaries, markdown);
   const foundations = foundationsPage(book, chapters);

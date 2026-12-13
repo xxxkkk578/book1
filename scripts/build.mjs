@@ -35,7 +35,7 @@ const foundationId = (exercise) => `exercise-${exercise.number}`;
 const numberedTitle = (exercise) =>
   `<span class="section-code">${displayNumber(exercise)}</span> ${titleOf(exercise)}`;
 
-function page({ title, description, prefix, math = false, foundations = false, tests = false, cards = false, content }) {
+function page({ title, description, prefix, math = false, past = false, foundations = false, tests = false, cards = false, content }) {
   const home = `${prefix}index.html`;
   return `<!doctype html>
 <html lang="zh-CN">
@@ -58,7 +58,7 @@ function page({ title, description, prefix, math = false, foundations = false, t
       <a class="brand" href="${home}">${bookTitle}</a>
       <nav aria-label="全书导航">
         <a href="${home}#review">按题号复习</a>
-        <a href="${home}#past">往年原题</a>
+        <a href="${prefix}past/index.html"${past ? ' aria-current="page"' : ""}>往年原题</a>
         <a href="${prefix}foundations.html"${foundations ? ' aria-current="page"' : ""}>数学依据</a>
         <a href="${prefix}tests/index.html"${tests ? ' aria-current="page"' : ""}>测试题</a>
       </nav>
@@ -74,17 +74,10 @@ function page({ title, description, prefix, math = false, foundations = false, t
 `;
 }
 
-function paperIndex(exercises) {
-  const entries = pastPaper(exercises);
-  return `<section class="directory directory-past" id="past" aria-labelledby="past-title">
-    <div class="directory-heading">
-      <h2 id="past-title">往年原题</h2>
-      <span>${entries.length} 道题 · 共 100 分</span>
-    </div>
-    <p class="paper-note">2025—2026 学年第 1 学期 · 按原卷题号查阅</p>
-    <ol class="catalog">
+function paperCatalog(entries, hrefFor) {
+  return `<ol class="catalog">
       ${entries.map((exercise) => `<li${exercise.group.id === "appendix" ? ' id="appendix"' : ""}>
-        <a class="catalog-link" href="exercises/${exercise.number}.html">
+        <a class="catalog-link" href="${hrefFor(exercise)}">
           <span class="number">${escape(exercise.paperNumber)}</span>
           <span class="catalog-text">
             <strong>${titleOf(exercise)}</strong>
@@ -93,7 +86,18 @@ function paperIndex(exercises) {
           <span class="arrow" aria-hidden="true">↗</span>
         </a>
       </li>`).join("\n")}
-    </ol>
+    </ol>`;
+}
+
+function paperIndex(exercises) {
+  const entries = pastPaper(exercises);
+  return `<section class="directory directory-past" id="past" aria-labelledby="past-title">
+    <div class="directory-heading">
+      <h2 id="past-title">往年原题</h2>
+      <span>${entries.length} 道题 · 共 100 分</span>
+    </div>
+    <p class="paper-note">2025—2026 学年第 1 学期 · 按原卷题号查阅</p>
+    ${paperCatalog(entries, (exercise) => `past/${exercise.paperNumber}.html`)}
   </section>`;
 }
 
@@ -126,7 +130,7 @@ function indexPage({ exercises, summaries }) {
     <section class="review directory" id="review" aria-labelledby="review-title">
       <div class="directory-heading" id="homework">
         <h2 id="review-title"><span id="practice">按题号复习</span></h2>
-        <a class="text-link" href="#past">往年原题 <span aria-hidden="true">↓</span></a>
+        <a class="text-link" href="past/index.html">往年原题 <span aria-hidden="true">→</span></a>
       </div>
       ${renderReview(summaries, escape, (unit) => `exercises/${unit}.html`)}
     </section>
@@ -163,6 +167,26 @@ function sidebar(entries, { current, foundations = false } = {}) {
   </aside>`;
 }
 
+function pastSidebar(pastEntries, { current } = {}) {
+  return `<aside class="exercise-sidebar">
+    <details class="exercise-menu" open>
+      <summary>浏览往年原题</summary>
+      <nav aria-label="往年原题目录">
+        <div class="side-group">
+          <p><a href="index.html"${!current ? ' aria-current="page"' : ""}>往年原题 · 原卷目录</a></p>
+          <ol>
+            ${pastEntries.map((entry) => `<li>
+              <a href="${entry.paperNumber}.html"${entry === current ? ' aria-current="page"' : ""}>
+                <span class="number">${escape(entry.paperNumber)}</span><span>${titleOf(entry)}</span>
+              </a>
+            </li>`).join("\n")}
+          </ol>
+        </div>
+      </nav>
+    </details>
+  </aside>`;
+}
+
 function pagerLink(exercise, direction) {
   return exercise ? `<a class="pager-link" href="${exercise.number}.html">
     <span class="pager-label">${direction} · ${displayNumber(exercise)}</span>
@@ -170,14 +194,25 @@ function pagerLink(exercise, direction) {
   </a>` : "";
 }
 
-function exerciseBody(exercise, summary) {
+function pastPagerLink(exercise, direction) {
+  return exercise ? `<a class="pager-link" href="${exercise.paperNumber}.html">
+    <span class="pager-label">${direction} · 第 ${escape(exercise.paperNumber)} 题</span>
+    <span>${titleOf(exercise)}</span>
+  </a>` : "";
+}
+
+function exerciseBody(exercise, summary, { isPast = false } = {}) {
   const reference = exercise.assignment
     ? `作业 ${exercise.assignment} · ${exercise.reference}`
     : exercise.reference;
   const detailed = `../foundations.html#${foundationId(exercise)}`;
+  const summaryHref = summary ? `${isPast ? "../exercises/" : ""}${summary.number}.html` : "";
   const concepts = summary?.topics.flatMap(({ items }) => items.filter((item) => item.exercises.includes(exercise)));
+  const heading = isPast
+    ? `<span class="section-code">第 ${escape(exercise.paperNumber)} 题</span> ${titleOf(exercise)}`
+    : numberedTitle(exercise);
   return `<header class="exercise-head">
-          <h1 id="exercise-title">${numberedTitle(exercise)}</h1>
+          <h1 id="exercise-title">${heading}</h1>
           <dl class="metadata">
             <div><dt>来源</dt><dd>${inline(exercise, reference)}</dd></div>
             ${exercise.topic ? `<div><dt>${exercise.paperNumber ? "本次对应" : "考点"}</dt><dd>${inline(exercise, exercise.topic)}</dd></div>` : ""}
@@ -193,11 +228,11 @@ function exerciseBody(exercise, summary) {
         </details>
         ${summary ? `<section class="reading-section exercise-theory" id="foundations">
           <div class="foundation-heading">
-            <h2 class="section-name"><a href="${summary.number}.html"><span class="section-code">${summary.code}</span> ${summary.title} →</a></h2>
+            <h2 class="section-name"><a href="${summaryHref}"><span class="section-code">${summary.code}</span> ${summary.title} →</a></h2>
             <a class="foundation-backlink" href="${detailed}">查看本题的条件与结论</a>
           </div>
           <div class="concept-links">${concepts.map(({ id, title }) =>
-            `<a href="${summary.number}.html#${id}">${escape(title)}</a>`).join(" ")}</div>
+            `<a href="${summaryHref}#${id}">${escape(title)}</a>`).join(" ")}</div>
         </section>` : `<a class="reading-section foundation-link" id="foundations" href="${detailed}">
           <span class="section-name">查看本题的数学依据</span><span class="arrow" aria-hidden="true">→</span>
         </a>`}`;
@@ -244,6 +279,66 @@ function readingPage({ entries, summaries }, entry, index, chapters) {
         ${body}
       </article>
       <nav class="pager" aria-label="相邻小节">
+        ${pagerLinks}
+      </nav>
+    </main>
+  </div>`,
+  });
+}
+
+function pastIndexPage(pastEntries) {
+  return page({
+    title: `往年原题 · ${bookTitle}`,
+    description: "2025—2026 学年第 1 学期期末试卷往年原题共 7 道，按原卷题号单独查阅与自测。",
+    prefix: "../",
+    math: true,
+    past: true,
+    content: `<div class="frame reading-layout">
+    ${pastSidebar(pastEntries)}
+    <main class="exercise" id="main">
+      <nav class="breadcrumb" aria-label="当前位置">
+        <a href="../index.html">目录</a>
+        <span aria-hidden="true">/</span>
+        <span>往年原题</span>
+      </nav>
+      <header class="exercise-head">
+        <h1 id="exercise-title">往年原题</h1>
+        <p class="paper-note">2025—2026 学年第 1 学期期末试卷 · 共 ${pastEntries.length} 道题 · 共 100 分</p>
+        <div class="hero-actions">
+          <a class="button" href="${pastEntries[0].paperNumber}.html">从第 ${escape(pastEntries[0].paperNumber)} 题开始 <span aria-hidden="true">→</span></a>
+        </div>
+      </header>
+      ${paperCatalog(pastEntries, (exercise) => `${exercise.paperNumber}.html`)}
+    </main>
+  </div>`,
+  });
+}
+
+function pastReadingPage({ summaries }, pastEntries, entry, index) {
+  const pagerLinks = [
+    pastPagerLink(pastEntries[index - 1], "← 上一题"),
+    pastPagerLink(pastEntries[index + 1], "下一题 →"),
+  ].filter(Boolean).join("\n        ");
+  const pageTitle = `第 ${entry.paperNumber} 题 ${entry.title}`;
+  const body = exerciseBody(entry, summaries.find((summary) => summary.group === entry.group), { isPast: true });
+  return page({
+    title: `${pageTitle} · 往年原题 · ${bookTitle}`,
+    description: `往年原题 · ${pageTitle}。含题目、解答和数学依据。`,
+    prefix: "../",
+    math: true,
+    past: true,
+    content: `<div class="frame reading-layout">
+    ${pastSidebar(pastEntries, { current: entry })}
+    <main class="exercise" id="main">
+      <nav class="breadcrumb" aria-label="当前位置">
+        <a href="../index.html">目录</a>
+        <span aria-hidden="true">/</span>
+        <a href="index.html">往年原题</a>
+      </nav>
+      <article aria-labelledby="exercise-title">
+        ${body}
+      </article>
+      <nav class="pager" aria-label="相邻原题">
         ${pagerLinks}
       </nav>
     </main>
@@ -365,21 +460,30 @@ async function copyAssets(output) {
 
 export async function buildBook(input, output) {
   const book = await readBook(input, markdown);
+  const pastEntries = pastPaper(book.exercises);
   const index = indexPage(book);
   const chapters = await readTestChapters(input, book.summaries, markdown);
   const foundations = foundationsPage(book, chapters);
   const pages = book.entries.map((entry, index) => readingPage(book, entry, index, chapters));
+  const pastIndex = pastIndexPage(pastEntries);
+  const pastPages = pastEntries.map((entry, index) => pastReadingPage(book, pastEntries, entry, index));
   const exerciseDir = join(output, "exercises");
-  await mkdir(exerciseDir, { recursive: true });
+  const pastDir = join(output, "past");
+  await Promise.all([
+    mkdir(exerciseDir, { recursive: true }),
+    mkdir(pastDir, { recursive: true }),
+  ]);
   await Promise.all([
     copyAssets(output),
     buildTests(output, chapters, markdown, page),
     writeFile(join(output, ".nojekyll"), ""),
     writeFile(join(output, "index.html"), index),
     writeFile(join(output, "foundations.html"), foundations),
+    writeFile(join(pastDir, "index.html"), pastIndex),
     ...pages.map((html, index) => writeFile(join(exerciseDir, `${book.entries[index].number}.html`), html)),
+    ...pastPages.map((html, index) => writeFile(join(pastDir, `${pastEntries[index].paperNumber}.html`), html)),
   ]);
-  console.log(`已生成目录、${book.exercises.length} 个习题单元、${book.summaries.length} 个章末小节和数学依据索引。`);
+  console.log(`已生成目录、${book.exercises.length} 个习题单元、${pastEntries.length} 个往年原题专页、${book.summaries.length} 个章末小节和数学依据索引。`);
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {

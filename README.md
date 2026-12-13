@@ -1,10 +1,10 @@
 # 近代数学基础 · 习题复习册
 
-[在线阅读](https://xxxkkk578.github.io/book1/) · [本地入口](docs/index.html) · [数学依据](docs/foundations.html) · [测试题](https://xxxkkk578.github.io/book1/tests/) · [下载 EPUB](https://github.com/xxxkkk578/book1/releases/latest/download/book1.epub)
+[在线阅读](https://xxxkkk578.github.io/book1/) · [往年原题](https://xxxkkk578.github.io/book1/past/) · [本地入口](docs/index.html) · [数学依据](docs/foundations.html) · [测试题](https://xxxkkk578.github.io/book1/tests/) · [下载 EPUB](https://github.com/xxxkkk578/book1/releases/latest/download/book1.epub)
 
 全书按[本次考试的六道题](docs/index.html#review)分成六章，依次复习判断正误、度量空间中的点集、环与域、开闭性与完备性、压缩映射、连续函数的性质。可以从[第 1.1 节](docs/exercises/17.html)开始逐节阅读，也可以从目录直接查阅练习和对应的定义、定理、公理。
 
-本册收录 12 个重点作业单元、6 项考点补练和 2025—2026 学年第 1 学期期末试卷的 7 道原题。原卷第 1–6 题编入对应章节，第 7 题放在选读附录。另有[往年原题索引](docs/index.html#past)，方便按原卷顺序自测。
+本册收录 12 个重点作业单元、6 项考点补练和 2025—2026 学年第 1 学期期末试卷的 7 道原题。原卷第 1–6 题编入对应章节，第 7 题放在选读附录。另有独立的[往年原题专页](docs/past/index.html)（`past/1.html` 至 `past/7.html`），左侧目录仅保留 7 道原题，方便按原卷顺序自测。
 
 左侧目录用「往年原题 · 第 N 题」标注原卷题号。每章最后一节为「本章数学依据」。[网页版章末小节](docs/exercises/foundations-1.html)按主题展示 C 版卡片，每题都能跳到同题的 A 版或 B 版。每组卡片下方保留完整依据、讲义出处和对应练习。习题下方的链接可直达相关知识点，也可查看该题原有的数学依据。
 

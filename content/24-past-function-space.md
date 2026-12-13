@@ -22,97 +22,185 @@ $$
 
 ## 解答
 
-以下取实值连续函数，先设 $a<b$，记 $I=[a,b]$。四问依次对应作业 8-2 的第（2）、（1）、（3）、（4）问。第（c）问用一致极限定理，也可对照作业中分三项估计的证明。
+以下在实数域 $\mathbb{R}$ 上证明（若考虑复值连续函数空间，将数域 $\mathbb{R}$ 替换为 $\mathbb{C}$，每一步推导完全相同）。
 
-### （a）验证线性空间与范数公理
+### （a）证明 $C[a, b]$ 是赋范线性空间
 
-按逐点加法、数乘运算，零函数属于 $C[a,b]$，任取 $f,g\in C[a,b]$ 和实数 $\alpha,\beta$，$\alpha f+\beta g$ 仍连续。因此 $C[a,b]$ 是全体实值函数组成的线性空间的子空间。
+由赋范线性空间的定义，需分两部分证明：（1）$C[a, b]$ 在通常的逐点加法与数乘下构成线性空间；（2）$\|\cdot\|$ 是 $C[a, b]$ 上的范数。
 
-因为 $|f|$ 在闭区间 $I$ 上连续，所以它取得有限的最大值。下面验证三条范数公理。
+#### 1. 证明 $C[a, b]$ 是线性空间
 
-**正定性。** $\|f\|\ge0$。若 $\|f\|=0$，则对所有 $x\in I$ 都有 $0\le |f(x)|\le0$，故 $f$ 是零函数。反之，零函数的最大范数是 $0$。
-
-**齐次性。** 因为 $|\alpha|$ 是与 $x$ 无关的非负常数，
-
+对任意 $f, g \in C[a, b]$、$\lambda \in \mathbb{R}$，定义函数加法 $f + g$ 与数乘 $\lambda f$ 为（对任意 $x \in [a, b]$）：
 $$
-\|\alpha f\|=\max_{x\in I}|\alpha|\,|f(x)|
-=|\alpha|\,\|f\|.
+(f + g)(x) = f(x) + g(x), \qquad (\lambda f)(x) = \lambda f(x).
 $$
 
-**三角不等式。** 对所有 $x\in I$，
+- **运算封闭性**：由连续函数的四则运算法则，闭区间 $[a, b]$ 上两个连续函数的和仍在 $[a, b]$ 上连续，连续函数与常数的乘积仍在 $[a, b]$ 上连续。故 $f + g \in C[a, b]$ 且 $\lambda f \in C[a, b]$。
+- **验证线性空间的八条公理**：任取 $f, g, h \in C[a, b]$ 及 $\lambda, \mu \in \mathbb{R}$，对任意 $x \in [a, b]$，利用实数加法与乘法的运算律逐点核对：
+  - **加法交换律**：$(f + g)(x) = f(x) + g(x) = g(x) + f(x) = (g + f)(x)$，故 $f + g = g + f$；
+  - **加法结合律**：$((f + g) + h)(x) = (f(x) + g(x)) + h(x) = f(x) + (g(x) + h(x)) = (f + (g + h))(x)$，故 $(f + g) + h = f + (g + h)$；
+  - **零元存在性**：定义常值函数 $\theta(x) \equiv 0$（$x \in [a, b]$）。常值函数在 $[a, b]$ 上连续，故 $\theta \in C[a, b]$；且对任意 $x \in [a, b]$ 有 $(f + \theta)(x) = f(x) + 0 = f(x)$，即 $f + \theta = f$；
+  - **负元存在性**：对任意 $f \in C[a, b]$，令 $(-f)(x) = -f(x) = (-1)f(x)$。由数乘封闭性得 $-f \in C[a, b]$；且对任意 $x \in [a, b]$ 有 $(f + (-f))(x) = f(x) + (-f(x)) = 0 = \theta(x)$，即 $f + (-f) = \theta$；
+  - **数乘单位元**：$(1 \cdot f)(x) = 1 \cdot f(x) = f(x)$，故 $1 \cdot f = f$；
+  - **数乘结合律**：$(\lambda(\mu f))(x) = \lambda(\mu f(x)) = (\lambda \mu)f(x) = ((\lambda \mu)f)(x)$，故 $\lambda(\mu f) = (\lambda \mu)f$；
+  - **数乘对向量加法的分配律**：$(\lambda(f + g))(x) = \lambda(f(x) + g(x)) = \lambda f(x) + \lambda g(x) = (\lambda f + \lambda g)(x)$，故 $\lambda(f + g) = \lambda f + \lambda g$；
+  - **数乘对数域加法的分配律**：$((\lambda + \mu)f)(x) = (\lambda + \mu)f(x) = \lambda f(x) + \mu f(x) = (\lambda f + \mu f)(x)$，故 $(\lambda + \mu)f = \lambda f + \mu f$。
 
+由此，$C[a, b]$ 是一个线性空间。
+
+#### 2. 证明 $\|\cdot\|$ 是 $C[a, b]$ 上的范数
+
+- **良定义性**：任取 $f \in C[a, b]$。因为 $f$ 在闭区间 $[a, b]$ 上连续，绝对值函数 $t \mapsto |t|$ 连续，由复合函数的连续性，$|f|$ 在 $[a, b]$ 上连续。由闭区间上连续函数的最值定理，$|f|$ 在 $[a, b]$ 上必能取到最大值，故 $\|f\| = \max_{x \in [a, b]} |f(x)|$ 存在且唯一，是一个确定的实数。
+- **非负性与正定性**：
+  - 对任意 $x \in [a, b]$ 均有 $|f(x)| \ge 0$，故 $\|f\| = \max_{x \in [a, b]} |f(x)| \ge 0$。
+  - 若 $f = \theta$，则对任意 $x \in [a, b]$ 有 $|f(x)| = 0$，故 $\|f\| = 0$。反之，若 $\|f\| = 0$，则由最大值的定义，对任意 $x \in [a, b]$ 均有 $0 \le |f(x)| \le \max_{t \in [a, b]} |f(t)| = \|f\| = 0$，从而 $f(x) = 0 = \theta(x)$，即 $f = \theta$。
+- **齐次性**：任取 $\lambda \in \mathbb{R}$ 与 $f \in C[a, b]$。
+  - 对任意 $x \in [a, b]$，由最大值定义有 $|f(x)| \le \|f\|$，两边同乘 $|\lambda| \ge 0$ 得 $|(\lambda f)(x)| = |\lambda| \cdot |f(x)| \le |\lambda| \, \|f\|$。由最值定理存在 $x_1 \in [a, b]$ 使 $|(\lambda f)(x_1)| = \|\lambda f\|$，代入 $x = x_1$ 得 $\|\lambda f\| \le |\lambda| \, \|f\|$。
+  - 另一方面，由最值定理存在 $x_0 \in [a, b]$ 使 $|f(x_0)| = \|f\|$，故 $\|\lambda f\| = \max_{x \in [a, b]} |(\lambda f)(x)| \ge |\lambda| \cdot |f(x_0)| = |\lambda| \, \|f\|$。
+  - 综合两方向不等式，得 $\|\lambda f\| = |\lambda| \, \|f\|$。
+- **三角不等式**：任取 $f, g \in C[a, b]$。对任意 $x \in [a, b]$，由绝对值的三角不等式及最大值的定义，有
+  $$
+  |(f + g)(x)| = |f(x) + g(x)| \le |f(x)| + |g(x)| \le \max_{t \in [a, b]} |f(t)| + \max_{t \in [a, b]} |g(t)| = \|f\| + \|g\|.
+  $$
+  由最值定理，存在 $x_2 \in [a, b]$ 使 $|(f + g)(x_2)| = \|f + g\|$，将 $x = x_2$ 代入上式，立得 $\|f + g\| \le \|f\| + \|g\|$。
+
+综上所述，$(C[a, b], \|\cdot\|)$ 是赋范线性空间。
+
+---
+
+### （b）证明 $f_n \to f$ 的充分必要条件是 $f_n(x)$ 一致收敛于 $f(x)$
+
+先分别写出两个收敛概念的精确定义：
+
+- **$C[a, b]$ 中按范数收敛（$f_n \to f$）**：对任意 $\varepsilon > 0$，存在正整数 $N$，使得对一切 $n \ge N$，均有 $\|f_n - f\| = \max_{x \in [a, b]} |f_n(x) - f(x)| < \varepsilon$。
+- **在 $[a, b]$ 上一致收敛**：对任意 $\varepsilon > 0$，存在正整数 $N$，使得对一切 $n \ge N$ 及一切 $x \in [a, b]$，均有 $|f_n(x) - f(x)| < \varepsilon$。
+
+#### 1. 必要性（$\Rightarrow$）：设 $f_n \to f$，证明 $f_n(x)$ 在 $[a, b]$ 上一致收敛于 $f(x)$
+
+任取 $\varepsilon > 0$。
+
+1. 由已知 $f_n \to f$，存在正整数 $N$（仅与 $\varepsilon$ 有关，与 $x$ 无关），使得对任意 $n \ge N$，均有
+   $$
+   \|f_n - f\| = \max_{t \in [a, b]} |f_n(t) - f(t)| < \varepsilon.
+   $$
+2. 对任意 $n \ge N$ 与任意 $x \in [a, b]$，由最大值的定义，有
+   $$
+   |f_n(x) - f(x)| \le \max_{t \in [a, b]} |f_n(t) - f(t)| = \|f_n - f\| < \varepsilon.
+   $$
+
+由一致收敛的定义，$f_n(x)$ 在 $[a, b]$ 上一致收敛于 $f(x)$。
+
+#### 2. 充分性（$\Leftarrow$）：设 $f_n(x)$ 在 $[a, b]$ 上一致收敛于 $f(x)$，证明 $f_n \to f$
+
+任取 $\varepsilon > 0$。
+
+1. 由一致收敛的定义，存在正整数 $N$，使得对任意 $n \ge N$ 及任意 $x \in [a, b]$，均有
+   $$
+   |f_n(x) - f(x)| < \varepsilon. \tag{1}
+   $$
+2. 任取 $n \ge N$。因为 $f_n, f \in C[a, b]$，故 $|f_n - f|$ 在闭区间 $[a, b]$ 上连续。由闭区间上连续函数的最值定理，存在某一点 $x_n \in [a, b]$，使得
+   $$
+   \|f_n - f\| = \max_{x \in [a, b]} |f_n(x) - f(x)| = |f_n(x_n) - f(x_n)|.
+   $$
+3. 因为 $n \ge N$ 且 $x_n \in [a, b]$，将 $x = x_n$ 代入 $(1)$ 式，立得 $\|f_n - f\| = |f_n(x_n) - f(x_n)| < \varepsilon$。
+
+由赋范线性空间中收敛的定义，$f_n \to f$。
+
+---
+
+### （c）证明 $C[a, b]$ 是 Banach 空间
+
+Banach 空间是指**完备的赋范线性空间**。第（a）问已证明 $(C[a, b], \|\cdot\|)$ 是赋范线性空间，因此只需证明 $(C[a, b], \|\cdot\|)$ 完备。
+
+任取 $C[a, b]$ 中的一个柯西列 $\{f_n\}_{n=1}^{\infty}$。由柯西列的定义，对任意 $\varepsilon > 0$，存在正整数 $N$，使得对任意 $m, n \ge N$，均有
 $$
-\begin{aligned}
-|f(x)+g(x)|&\le |f(x)|+|g(x)|\\
-            &\le\|f\|+\|g\|.
-\end{aligned}
+\|f_m - f_n\| = \max_{x \in [a, b]} |f_m(x) - f_n(x)| < \varepsilon. \tag{2}
 $$
 
-左侧取最大值，得 $\|f+g\|\le\|f\|+\|g\|$。因此题设的函数确实定义了一个范数，$C[a,b]$ 构成赋范线性空间。
+下面分四步完成证明：
 
-### （b）范数收敛与一致收敛
+1. **构造逐点极限函数 $f$**：  
+   固定任意一点 $x_0 \in [a, b]$。任取 $\varepsilon > 0$，由 $(2)$ 式存在正整数 $N$，使得对任意 $m, n \ge N$ 有
+   $$
+   |f_m(x_0) - f_n(x_0)| \le \|f_m - f_n\| < \varepsilon.
+   $$
+   因此 $\{f_n(x_0)\}_{n=1}^{\infty}$ 是实数集 $\mathbb{R}$ 中的柯西列。由实数集 $\mathbb{R}$ 的完备性，该数列收敛。因为 $x_0 \in [a, b]$ 任意，故可定义函数 $f: [a, b] \to \mathbb{R}$ 为
+   $$
+   f(x) = \lim_{n \to \infty} f_n(x) \qquad (\forall x \in [a, b]).
+   $$
 
-**必要性。** 设 $\|f_n-f\|\to0$。任给 $\varepsilon>0$，存在 $N$，使得对所有 $n\ge N$ 都有 $\|f_n-f\|<\varepsilon$。此时任取 $x\in I$ 都有
+2. **证明 $f_n(x)$ 在 $[a, b]$ 上一致收敛于 $f(x)$**：  
+   任取 $\varepsilon > 0$，将 $\dfrac{\varepsilon}{2} > 0$ 代入 $(2)$ 式，存在正整数 $N$（与 $x$ 无关），使得对任意 $m, n \ge N$ 及任意 $x \in [a, b]$，均有
+   $$
+   |f_m(x) - f_n(x)| \le \|f_m - f_n\| < \frac{\varepsilon}{2}.
+   $$
+   固定任意 $n \ge N$ 与任意 $x \in [a, b]$，令 $m \to \infty$，由极限的保号性得
+   $$
+   |f(x) - f_n(x)| = \lim_{m \to \infty} |f_m(x) - f_n(x)| \le \frac{\varepsilon}{2} < \varepsilon.
+   $$
+   由此，$f_n(x)$ 在 $[a, b]$ 上一致收敛于 $f(x)$。
 
+3. **证明 $f \in C[a, b]$（即 $f$ 在 $[a, b]$ 上连续）**：  
+   任取 $x_0 \in [a, b]$ 及 $\varepsilon > 0$。
+   - 由第 2 步的一致收敛性，对 $\dfrac{\varepsilon}{3} > 0$，存在正整数 $N_0$，使得对一切 $x \in [a, b]$ 均有 $|f_{N_0}(x) - f(x)| < \dfrac{\varepsilon}{3}$（特别地，$|f_{N_0}(x_0) - f(x_0)| < \dfrac{\varepsilon}{3}$）。
+   - 因为 $f_{N_0} \in C[a, b]$ 在 $x_0$ 处连续，存在 $\delta > 0$，使得对任意满足 $x \in [a, b]$ 且 $|x - x_0| < \delta$ 的 $x$，均有 $|f_{N_0}(x) - f_{N_0}(x_0)| < \dfrac{\varepsilon}{3}$。
+   - 于是对一切满足 $x \in [a, b]$ 且 $|x - x_0| < \delta$ 的 $x$，由绝对值的三角不等式得
+     $$
+     |f(x) - f(x_0)| \le |f(x) - f_{N_0}(x)| + |f_{N_0}(x) - f_{N_0}(x_0)| + |f_{N_0}(x_0) - f(x_0)| < \frac{\varepsilon}{3} + \frac{\varepsilon}{3} + \frac{\varepsilon}{3} = \varepsilon.
+     $$
+   故 $f$ 在 $x_0$ 处连续。由于 $x_0 \in [a, b]$ 任意，故 $f \in C[a, b]$。
+
+4. **证明在 $C[a, b]$ 中 $f_n \to f$**：  
+   已知 $f_n, f \in C[a, b]$，且由第 2 步知 $f_n(x)$ 在 $[a, b]$ 上一致收敛于 $f(x)$，直接应用第（b）问的充分性结论，立得在 $(C[a, b], \|\cdot\|)$ 中 $f_n \to f$。
+
+综上所述，$C[a, b]$ 中的每一个柯西列都在 $C[a, b]$ 中收敛，故 $(C[a, b], \|\cdot\|)$ 是 Banach 空间。
+
+---
+
+### （d）$C[a, b]$ 按最大范数是否构成 Hilbert 空间？
+
+**结论**：**不能**构成 Hilbert 空间（当闭区间非退化，即 $a < b$ 时）。
+
+**证明（反证法）：**
+
+假设 $(C[a, b], \|\cdot\|)$ 是 Hilbert 空间。由 Hilbert 空间的定义，在 $C[a, b]$ 上存在内积 $\langle \cdot, \cdot \rangle$ 诱导该范数：对任意 $h \in C[a, b]$，有 $\|h\|^{2} = \langle h, h \rangle$。
+
+#### 1. 导出必要条件（平行四边形法则）
+
+由内积的线性性（或共轭线性性），对任意 $f, g \in C[a, b]$，有
 $$
-|f_n(x)-f(x)|\le\|f_n-f\|<\varepsilon.
+\|f + g\|^{2} = \langle f + g, f + g \rangle = \|f\|^{2} + \langle f, g \rangle + \langle g, f \rangle + \|g\|^{2},
+$$
+$$
+\|f - g\|^{2} = \langle f - g, f - g \rangle = \|f\|^{2} - \langle f, g \rangle - \langle g, f \rangle + \|g\|^{2}.
+$$
+两式相加，交叉项抵消，得平行四边形法则：
+$$
+\|f + g\|^{2} + \|f - g\|^{2} = 2\bigl(\|f\|^{2} + \|g\|^{2}\bigr). \tag{3}
 $$
 
-同一个 $N$ 适用于整个区间，故 $f_n$ 一致收敛于 $f$。
+#### 2. 构造反例并逐项计算
 
-**充分性。** 设 $f_n$ 一致收敛于 $f$。给定 $\varepsilon>0$，取 $N$ 使得对所有 $n\ge N$ 和所有 $x\in I$ 都有 $|f_n(x)-f(x)|<\varepsilon$。固定任一 $n\ge N$，由最值定理，连续函数 $|f_n-f|$ 在某个 $x_n\in I$ 处取得最大值。代入 $x_n$ 得
-
+因为 $a < b$，有 $b - a > 0$。在 $[a, b]$ 上定义两个连续函数：
 $$
-\|f_n-f\|=|f_n(x_n)-f(x_n)|<\varepsilon.
+f(x) = 1, \qquad g(x) = \frac{x - a}{b - a} \qquad (\forall x \in [a, b]).
 $$
+显然 $f, g \in C[a, b]$。对任意 $x \in [a, b]$，有 $0 \le \dfrac{x - a}{b - a} \le 1$，据此逐一计算四项范数：
 
-故 $\|f_n-f\|\to0$。
+- $\|f\| = \max_{x \in [a, b]} |1| = 1$；
+- $\|g\| = \max_{x \in [a, b]} \left|\dfrac{x - a}{b - a}\right| = 1$（在 $x = b$ 处取到）；
+- $\|f + g\| = \max_{x \in [a, b]} \left|1 + \dfrac{x - a}{b - a}\right| = 2$（在 $x = b$ 处取到）；
+- $\|f - g\| = \max_{x \in [a, b]} \left|1 - \dfrac{x - a}{b - a}\right| = 1$（在 $x = a$ 处取到）。
 
-### （c）任意柯西列都收敛到连续函数
+#### 3. 验证矛盾
 
-设 $(f_n)$ 是最大范数下的柯西列。先固定 $x\in I$。由
+将四项结果代入平行四边形法则 $(3)$：
+- 左端：$\|f + g\|^{2} + \|f - g\|^{2} = 2^{2} + 1^{2} = 5$；
+- 右端：$2\bigl(\|f\|^{2} + \|g\|^{2}\bigr) = 2\bigl(1^{2} + 1^{2}\bigr) = 4$。
 
-$$
-|f_n(x)-f_m(x)|\le\|f_n-f_m\|,
-$$
+因为 $5 \neq 4$，与 $(3)$ 式矛盾。因此最大范数不能由任何内积诱导，$(C[a, b], \|\cdot\|)$ 不能构成 Hilbert 空间。
 
-可知 $(f_n(x))$ 是实数柯西列。由实数的完备性，每个 $x$ 处都有极限。令
-
-$$
-f(x)=\lim_{m\to\infty}f_m(x),\qquad x\in I.
-$$
-
-此时只知道 $f$ 逐点有定义。为证明一致收敛，任给 $\varepsilon>0$，按原来的范数柯西条件取 $N$，使所有 $n,m\ge N$ 都满足 $\|f_n-f_m\|<\varepsilon/2$。于是对任意 $x\in I$，固定 $n\ge N$，令 $m\to\infty$，得到
-
-$$
-\begin{aligned}
-|f_n(x)-f(x)|&=\lim_{m\to\infty}|f_n(x)-f_m(x)|\\
-&\le\varepsilon/2<\varepsilon.
-\end{aligned}
-$$
-
-这里的 $N$ 与 $x$ 无关，所以 $f_n$ 一致收敛于 $f$。由连续函数列的一致极限定理，$f$ 在 $I$ 上连续，故 $f\in C[a,b]$。现在可以应用（b），得到 $\|f_n-f\|\to0$。结合（a），这就证明了 $C[a,b]$ 是 Banach 空间。
-
-### （d）检验平行四边形恒等式
-
-**当 $a<b$ 时，最大范数下的 $C[a,b]$ 不能构成 Hilbert 空间。** 若此范数由内积诱导，则任意 $u,v\in C[a,b]$ 都应满足
-
-$$
-\begin{aligned}
-&\|u+v\|^2+\|u-v\|^2\\
-&\qquad=2\|u\|^2+2\|v\|^2.
-\end{aligned}
-$$
-
-取常函数 $u(x)=1$，再取连接 $(a,-1)$ 与 $(b,1)$ 的一次函数
-
-$$
-v(x)=2\,\frac{x-a}{b-a}-1.
-$$
-
-因为 $v$ 从 $-1$ 递增到 $1$，有 $\|u\|=\|v\|=1$。对所有 $x\in I$，$1+v(x)$ 与 $1-v(x)$ 都在 $[0,2]$ 内，且前者在 $b$ 处取到 $2$，后者在 $a$ 处取到 $2$。因此 $\|u+v\|=\|u-v\|=2$。上式左侧为 $8$，右侧为 $4$，矛盾。
-
-**若允许 $a=b$**，每个函数仅由 $f(a)$ 确定，范数为 $|f(a)|$。内积 $\langle f,g\rangle=f(a)g(a)$ 诱导该范数，且该空间与 $\mathbb R$ 等距线性同构，故此时是 Hilbert 空间。
+（注：若允许退化闭区间 $a = b$，则每个函数仅由单点值 $f(a)$ 确定，范数为 $|f(a)|$，可由内积 $\langle f, g \rangle = f(a)g(a)$ 诱导，此时与 $\mathbb{R}$ 等距同构，构成 Hilbert 空间。）
 
 ## 数学依据
 
